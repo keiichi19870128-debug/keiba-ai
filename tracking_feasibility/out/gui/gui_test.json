@@ -1,0 +1,10 @@
+{
+  "error_messages": [
+    "1番: 区間ラップが 2 個です（2400m は 12 個必要）。",
+    "1番: 区間ラップが 2 個です（2400m は 12 個必要）。",
+    "2 頭以上のデータが必要です。"
+  ],
+  "check_summary": "18 頭・2400m・ハロン棒 12 本分の通過時刻を読み取りました。",
+  "files_table": "ファイル\t形式\t透過\t容量\nreplay_alpha.webm\tWebM VP9+アルファ\tあり（確認済み）\t1.1MB\nreplay_alpha_prores4444.mov\tMOV ProRes 4444+アルファ\tあり（確認済み）\t104.7MB\nreplay_alpha_animation.mov\tMOV QuickTime Animation+アルファ\tあり（確認済み）\t8.3MB\nreplay.mp4\tH.264 MP4\tなし\t0.2MB\nreplay_greenback.mp4\tH.264 MP4（グリーンバック）\tなし\t0.3MB\nreplay_alpha_png.zip\tPNG連番+アルファ（zip）\tあり\t30.4MB",
+  "chromium_webm_red_background_visible_pct": 94.1
+}

@@ -21,3 +21,5 @@ tracking_feasibility/out/render/*.webm
 tracking_feasibility/out/render/*.mov
 tracking_feasibility/out/render/*_preview.png
 tracking_feasibility/out/*.log
+tracking_feasibility/gui_output/
+tracking_feasibility/out/lap_render/
