@@ -10,6 +10,8 @@
 「実測（OCR で読めた値）」と「推定（追跡で補完した値）」を分けて集計する。
 """
 import json
+import os as _os
+_os.environ.setdefault("OMP_THREAD_LIMIT", "1")  # Tesseract のスレッド競合を防ぐ（16倍遅くなる）
 import os
 import sys
 import time

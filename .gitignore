@@ -12,3 +12,4 @@ tracking_feasibility/out/race.mp4
 tracking_feasibility/out/truth.npz
 tracking_feasibility/out/snap_*.png
 __pycache__/
+tracking_feasibility/out/analyze.log
