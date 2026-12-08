@@ -6,3 +6,9 @@ output/_history/
 output/clips/_old/
 output/_work/
 models/
+
+# 実証実験の生成物（再生成可能・大容量）
+tracking_feasibility/out/race.mp4
+tracking_feasibility/out/truth.npz
+tracking_feasibility/out/snap_*.png
+__pycache__/
