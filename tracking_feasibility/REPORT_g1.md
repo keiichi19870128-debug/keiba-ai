@@ -143,10 +143,10 @@
 - 実データを使うときは利用条件を確認するよう、画面に注意書きを出す。
 
 自動試験（`test_gui.py`。Chromium で実際に操作）の結果は `out/gui/`:
-- 誤った入力に対して「区間ラップが 2 個です（2400m は 12 個必要）」などのエラーが出た。
+- 誤った入力に対して「馬番が重複しています: 1」「区間ラップが 2 個です（2400m は 12 個必要）」などのエラーが出た。
 - 合成サンプルで「18 頭・2400m・ハロン棒 12 本分の通過時刻を読み取りました」と表示された。
-- 全形式を書き出せた（確認用 5 秒の場合: WebM 1.1MB、ProRes 4444 104.7MB、Animation 8.3MB、MP4 0.2MB、グリーンバック 0.3MB、PNG zip 30.4MB）。
-- 出力した透過 WebM を Chromium で赤い背景に重ねて再生すると、画面の 94.1% で背景の赤が見えた（＝透過が効いている）。
+- 全形式を書き出せた（確認用 5 秒の場合: WebM 1.7MB、ProRes 4444 91.4MB、Animation 8.0MB、MP4 0.3MB、グリーンバック 0.4MB、PNG zip 27.3MB）。
+- 出力した透過 WebM を Chromium で赤い背景に重ねて再生すると、画面の 94.6% で背景の赤が見えた（＝透過が効いている）。
 
 ## 5. 出力形式と互換性（`compat_check.py`）
 
@@ -154,7 +154,7 @@
 
 - 合成サンプル 1 レース分（全長）を全形式で書き出した。
 - 各ファイルについて ffprobe、ffmpeg でのデコード（透明画素の割合、ストレートアルファかどうか）、Chromium での再生を確認した。
-- 結果は `out/lap_render/compat.json` に保存した（数値は付録 A）。
+- 結果は `out/lap_render_compat.json` に保存した（数値は付録 A）。
 
 | 形式 | 中身 | 透過 | 想定する用途 |
 |---|---|---|---|
@@ -178,7 +178,7 @@
 | CapCut（PC） | グリーンバック MP4 | 公式ページにクロマキー機能の記載がある（[CapCut](https://www.capcut.com/ja-jp/resource/capcut-pro-pc)）。透過 MOV の読み込みに関する公式記述は見つからなかった。 | 未検証 |
 | YMM4 | グリーンバック MP4 | 合成エフェクトのクロマキーで背景を抜く手順が紹介されている（[解説](https://coconala.com/blogs/5189435/546686)、[YMM4](https://www.manjubox.net/ymm4)）。透過動画の読み込みに関する公式記述は見つからなかった。 | 未検証 |
 | OBS Studio | WebM（またはブラウザソース） | メディアソースでの WebM アルファ対応の報告がある一方、VP9 で不具合が出たという報告もある（[OBS Forum](https://obsproject.com/forum/threads/vp9-alpha-channel-obs-doesnt-support.77558/latest)）。 | Chromium（OBS のブラウザソースと同系統のエンジン）での再生と透過のみ確認 |
-| ブラウザ（Chrome 系） | WebM | 今回確認（94.1% で背景が見えた） | **確認済み** |
+| ブラウザ（Chrome 系） | WebM | 今回確認（全長版で 95.6% の画素で背景が見えた）。MOV（ProRes・Animation）はブラウザでは再生できない（エラー 4: 非対応形式）。これは想定どおり | **確認済み** |
 
 注意:
 - ProRes は FFmpeg の非公式エンコーダ（prores_ks）で作っている。Apple の認証は受けていない。
@@ -227,4 +227,21 @@
 
 ## 付録 A: 全長書き出しの実測値
 
-（`out/lap_render/compat.json` と `check.json` から転記。下の表を参照）
+合成サンプル（18 頭・2400m）の全長 148.3 秒、1920×1080、30fps、4,448 フレーム。
+4 コアの環境で、6 形式を同時に書き出して約 16 分かかった。
+集計では、アイコンの表示 80,064 回のうち実測（ハロン棒の通過直後）は 234 回（0.3%）で、残りはすべて推定。
+
+| ファイル | コーデック・画素形式 | 容量 | ビットレート | 透明画素 | ストレートアルファ | Chromium での再生 |
+|---|---|---|---|---|---|---|
+| replay.mp4 | H.264 High、yuv420p | 5.4MB | 0.3Mbps | なし | － | 再生できた |
+| replay_greenback.mp4 | H.264 High、yuv420p | 6.8MB | 0.4Mbps | なし（緑） | － | 再生できた |
+| replay_alpha.webm | VP9 Profile 0、alpha_mode=1 | 28.2MB | 1.5Mbps | 94.3〜95.6% | はい | 再生でき、背景が 95.6% 見えた |
+| replay_alpha_prores4444.mov | ProRes 4444、yuva444p | 2,668MB | 144Mbps | 95.6% | はい | ブラウザは非対応（想定どおり） |
+| replay_alpha_animation.mov | qtrle、argb | 190MB | 10.2Mbps | 95.6% | はい | ブラウザは非対応（想定どおり） |
+| replay_alpha_png.zip | PNG RGBA × 4,448 枚 | 804MB | － | 94.3% | はい | － |
+
+- ProRes 4444 は 1 レースで約 2.7GB になる。配布する場合は Animation MOV（190MB）か WebM を勧める。
+- 区間単位の追い抜きテロップ: この合成サンプルでは、しきい値 0.3 秒・0.2 秒ともに該当が 0 件だった。0.1 秒にすると 7 件になる。
+  表示例は `out/lap_ticker_demo.png`（しきい値 0.1 秒で描画したもの）。
+
+![テロップ表示例](out/lap_ticker_demo.png)

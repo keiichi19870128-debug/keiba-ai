@@ -1,0 +1,134 @@
+{
+ "replay.mp4": {
+  "probe": {
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "codec": "h264",
+   "codec_tag": "avc1",
+   "profile": "High",
+   "pix_fmt": "yuv420p",
+   "alpha_mode": null,
+   "vendor": "[0][0][0][0]",
+   "size": "1920x1080",
+   "fps": "30/1",
+   "duration_s": 148.27,
+   "MB": 5.4,
+   "Mbps": 0.3
+  },
+  "decode": {
+   "transparent_px_pct": 0.0,
+   "semi_px": 0,
+   "straight_alpha_evidence": false,
+   "note": "判定不能"
+  }
+ },
+ "replay_alpha.webm": {
+  "probe": {
+   "container": "matroska,webm",
+   "codec": "vp9",
+   "codec_tag": "[0][0][0][0]",
+   "profile": "Profile 0",
+   "pix_fmt": "yuv420p",
+   "alpha_mode": "1",
+   "vendor": null,
+   "size": "1920x1080",
+   "fps": "30/1",
+   "duration_s": 148.27,
+   "MB": 28.2,
+   "Mbps": 1.5
+  },
+  "decode": {
+   "transparent_px_pct": 94.3,
+   "semi_px": 62124,
+   "straight_alpha_evidence": true,
+   "note": "半透明画素の RGB が alpha 値より明るい画素がある → ストレートアルファ"
+  }
+ },
+ "replay_alpha_animation.mov": {
+  "probe": {
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "codec": "qtrle",
+   "codec_tag": "rle ",
+   "profile": null,
+   "pix_fmt": "argb",
+   "alpha_mode": null,
+   "vendor": "FFMP",
+   "size": "1920x1080",
+   "fps": "30/1",
+   "duration_s": 148.27,
+   "MB": 190.0,
+   "Mbps": 10.2
+  },
+  "decode": {
+   "transparent_px_pct": 94.3,
+   "semi_px": 62291,
+   "straight_alpha_evidence": true,
+   "note": "半透明画素の RGB が alpha 値より明るい画素がある → ストレートアルファ"
+  }
+ },
+ "replay_alpha_prores4444.mov": {
+  "probe": {
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "codec": "prores",
+   "codec_tag": "ap4h",
+   "profile": "4444",
+   "pix_fmt": "yuva444p12le",
+   "alpha_mode": null,
+   "vendor": "FFMP",
+   "size": "1920x1080",
+   "fps": "30/1",
+   "duration_s": 148.27,
+   "MB": 2668.0,
+   "Mbps": 144.0
+  },
+  "decode": {
+   "transparent_px_pct": 94.3,
+   "semi_px": 62124,
+   "straight_alpha_evidence": true,
+   "note": "半透明画素の RGB が alpha 値より明るい画素がある → ストレートアルファ"
+  }
+ },
+ "replay_greenback.mp4": {
+  "probe": {
+   "container": "mov,mp4,m4a,3gp,3g2,mj2",
+   "codec": "h264",
+   "codec_tag": "avc1",
+   "profile": "High",
+   "pix_fmt": "yuv420p",
+   "alpha_mode": null,
+   "vendor": "[0][0][0][0]",
+   "size": "1920x1080",
+   "fps": "30/1",
+   "duration_s": 148.27,
+   "MB": 6.8,
+   "Mbps": 0.4
+  },
+  "decode": {
+   "transparent_px_pct": 0.0,
+   "semi_px": 0,
+   "straight_alpha_evidence": false,
+   "note": "判定不能"
+  }
+ },
+ "chromium": {
+  "replay.mp4": {
+   "plays": true,
+   "red_background_visible_pct": 0.0
+  },
+  "replay_alpha.webm": {
+   "plays": true,
+   "red_background_visible_pct": 95.6
+  },
+  "replay_alpha_animation.mov": {
+   "plays": false,
+   "error": "4:"
+  },
+  "replay_alpha_prores4444.mov": {
+   "plays": false,
+   "error": "4:"
+  },
+  "replay_greenback.mp4": {
+   "plays": true,
+   "red_background_visible_pct": 0.0
+  }
+ }
+}

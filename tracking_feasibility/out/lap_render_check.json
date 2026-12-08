@@ -1,0 +1,84 @@
+{
+ "stats": {
+  "frames": 4448,
+  "measured": 234,
+  "estimated": 79830
+ },
+ "end_s": 148.29999999999998,
+ "files": {
+  "replay_alpha.webm": {
+   "codec": "vp9",
+   "profile": "Profile 0",
+   "pix_fmt": "yuv420p",
+   "alpha_mode": "1",
+   "w": 1920,
+   "h": 1080,
+   "fps": "30/1",
+   "duration_s": 148.27,
+   "size_MB": 28.2,
+   "transparent_px_pct": 95.6,
+   "partial_alpha_px_pct": 3.27
+  },
+  "replay_alpha_prores4444.mov": {
+   "codec": "prores",
+   "profile": "4444",
+   "pix_fmt": "yuva444p12le",
+   "alpha_mode": null,
+   "w": 1920,
+   "h": 1080,
+   "fps": "30/1",
+   "duration_s": 148.27,
+   "size_MB": 2668.0,
+   "transparent_px_pct": 95.6,
+   "partial_alpha_px_pct": 3.27
+  },
+  "replay_alpha_animation.mov": {
+   "codec": "qtrle",
+   "profile": null,
+   "pix_fmt": "argb",
+   "alpha_mode": null,
+   "w": 1920,
+   "h": 1080,
+   "fps": "30/1",
+   "duration_s": 148.27,
+   "size_MB": 190.0,
+   "transparent_px_pct": 95.6,
+   "partial_alpha_px_pct": 3.27
+  },
+  "replay.mp4": {
+   "codec": "h264",
+   "profile": "High",
+   "pix_fmt": "yuv420p",
+   "alpha_mode": null,
+   "w": 1920,
+   "h": 1080,
+   "fps": "30/1",
+   "duration_s": 148.27,
+   "size_MB": 5.4,
+   "transparent_px_pct": 0.0,
+   "partial_alpha_px_pct": 0.0
+  },
+  "replay_greenback.mp4": {
+   "codec": "h264",
+   "profile": "High",
+   "pix_fmt": "yuv420p",
+   "alpha_mode": null,
+   "w": 1920,
+   "h": 1080,
+   "fps": "30/1",
+   "duration_s": 148.27,
+   "size_MB": 6.8,
+   "transparent_px_pct": 0.0,
+   "partial_alpha_px_pct": 0.0
+  },
+  "replay_alpha_png.zip": {
+   "frames": 4448,
+   "mode": "RGBA",
+   "size": [
+    1920,
+    1080
+   ],
+   "transparent_px_pct": 94.3
+  }
+ }
+}
