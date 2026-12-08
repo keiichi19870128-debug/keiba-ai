@@ -1,0 +1,34 @@
+{
+  "stats": {
+    "frames": 3096,
+    "measured": 144,
+    "estimated": 55584,
+    "unknown": 0
+  },
+  "files": {
+    "replay_results.mp4": {
+      "codec": "h264",
+      "pix_fmt": "yuv420p",
+      "alpha_mode": null,
+      "size_MB": 3.7,
+      "duration_s": 103.2,
+      "transparent_pixels_in_frame_1_pct": 0.0
+    },
+    "replay_results_alpha.webm": {
+      "codec": "vp9",
+      "pix_fmt": "yuv420p",
+      "alpha_mode": "1",
+      "size_MB": 50.3,
+      "duration_s": 103.2,
+      "transparent_pixels_in_frame_1_pct": 96.4
+    },
+    "replay_results_alpha.mov": {
+      "codec": "prores",
+      "pix_fmt": "yuva444p12le",
+      "alpha_mode": null,
+      "size_MB": 55.5,
+      "duration_s": 4.0,
+      "transparent_pixels_in_frame_1_pct": 95.8
+    }
+  }
+}

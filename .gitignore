@@ -13,3 +13,11 @@ tracking_feasibility/out/truth.npz
 tracking_feasibility/out/snap_*.png
 __pycache__/
 tracking_feasibility/out/analyze.log
+tracking_feasibility/races/
+tracking_feasibility/out/dets.npz
+tracking_feasibility/out/recon_*.npz
+tracking_feasibility/out/render/*.mp4
+tracking_feasibility/out/render/*.webm
+tracking_feasibility/out/render/*.mov
+tracking_feasibility/out/render/*_preview.png
+tracking_feasibility/out/*.log

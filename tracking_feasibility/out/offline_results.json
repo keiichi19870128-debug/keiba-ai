@@ -1,0 +1,174 @@
+{
+  "training": {
+    "icon_samples": 30294,
+    "cloth_samples": 11490,
+    "train_races": [
+      "races/s101",
+      "races/s102"
+    ],
+    "note": "学習データは自作の合成レース（別シード）から自動ラベル付け。JRA 映像は不使用。"
+  },
+  "A_overlay_offline": {
+    "out": {
+      "single_frame_id_precision_%": 93.1,
+      "single_frame_id_recall_%": 93.1,
+      "offline_id_precision_%": 94.1,
+      "offline_id_recall_%": 83.6,
+      "horse_frames_measured_%": 75.4,
+      "horse_frames_estimated_%": 0.8,
+      "horse_frames_unknown_%": 23.7,
+      "unknown_%_while_overlay_shown": 17.4,
+      "unknown_%_while_overlay_hidden": 100.0,
+      "measured_gap_err_m(median/p95/max)": [
+        0.04,
+        0.13,
+        11.31
+      ],
+      "measured_lane_err_m(median/p95)": [
+        0.27,
+        0.49
+      ],
+      "measured_wrong_horse_%(gap_err>5m)": 0.3,
+      "estimated_gap_err_m(median/p95/max)": [
+        0.06,
+        0.31,
+        1.15
+      ],
+      "estimated_lane_err_m(median/p95)": [
+        0.31,
+        1.36
+      ],
+      "estimated_wrong_horse_%(gap_err>5m)": 0.0,
+      "horse_frames_beyond_60m_(only_'60m以上'_is_known)_%": 0.4,
+      "pairwise_order_accuracy_%": 99.6,
+      "longest_unknown_run_s(median/max)": [
+        8.1,
+        26.9
+      ]
+    },
+    "races/s8": {
+      "single_frame_id_precision_%": 91.3,
+      "single_frame_id_recall_%": 91.3,
+      "offline_id_precision_%": 94.5,
+      "offline_id_recall_%": 84.4,
+      "horse_frames_measured_%": 74.2,
+      "horse_frames_estimated_%": 1.6,
+      "horse_frames_unknown_%": 24.2,
+      "unknown_%_while_overlay_shown": 17.8,
+      "unknown_%_while_overlay_hidden": 100.0,
+      "measured_gap_err_m(median/p95/max)": [
+        0.04,
+        0.07,
+        40.95
+      ],
+      "measured_lane_err_m(median/p95)": [
+        0.27,
+        0.48
+      ],
+      "measured_wrong_horse_%(gap_err>5m)": 0.3,
+      "estimated_gap_err_m(median/p95/max)": [
+        0.08,
+        10.19,
+        35.56
+      ],
+      "estimated_lane_err_m(median/p95)": [
+        0.41,
+        3.98
+      ],
+      "estimated_wrong_horse_%(gap_err>5m)": 14.9,
+      "horse_frames_beyond_60m_(only_'60m以上'_is_known)_%": 4.0,
+      "pairwise_order_accuracy_%": 99.5,
+      "longest_unknown_run_s(median/max)": [
+        10.2,
+        20.5
+      ]
+    },
+    "races/s9": {
+      "single_frame_id_precision_%": 94.0,
+      "single_frame_id_recall_%": 94.0,
+      "offline_id_precision_%": 93.6,
+      "offline_id_recall_%": 88.1,
+      "horse_frames_measured_%": 78.0,
+      "horse_frames_estimated_%": 0.9,
+      "horse_frames_unknown_%": 21.1,
+      "unknown_%_while_overlay_shown": 14.4,
+      "unknown_%_while_overlay_hidden": 100.0,
+      "measured_gap_err_m(median/p95/max)": [
+        0.04,
+        0.07,
+        12.07
+      ],
+      "measured_lane_err_m(median/p95)": [
+        0.25,
+        0.48
+      ],
+      "measured_wrong_horse_%(gap_err>5m)": 0.5,
+      "estimated_gap_err_m(median/p95/max)": [
+        0.15,
+        1.31,
+        6.67
+      ],
+      "estimated_lane_err_m(median/p95)": [
+        0.43,
+        6.97
+      ],
+      "estimated_wrong_horse_%(gap_err>5m)": 0.8,
+      "horse_frames_beyond_60m_(only_'60m以上'_is_known)_%": 7.5,
+      "pairwise_order_accuracy_%": 99.3,
+      "longest_unknown_run_s(median/max)": [
+        8.4,
+        27.1
+      ]
+    }
+  },
+  "B_broadcast_only_offline": {
+    "out": {
+      "single_frame_id_precision_%": 93.6,
+      "offline_id_precision_%": 96.0,
+      "offline_id_recall_of_visible_cloths_%": 93.5,
+      "horse_frames_identified_%": 21.5,
+      "identified_%_by_shot": {
+        "headon_gate": 0.0,
+        "side_tight": 28.2,
+        "aerial": 0.0,
+        "side_wide": 58.2,
+        "headon_straight": 0.0
+      },
+      "horses_never_identified": 0,
+      "horses_identified_in_>50%_of_frames": 0,
+      "note": "本映像のみでは画面上の x 座標しか得られず、m 単位の位置・内外は出せない（カメラ校正が必要）"
+    },
+    "races/s8": {
+      "single_frame_id_precision_%": 87.7,
+      "offline_id_precision_%": 90.4,
+      "offline_id_recall_of_visible_cloths_%": 87.4,
+      "horse_frames_identified_%": 24.3,
+      "identified_%_by_shot": {
+        "headon_gate": 0.0,
+        "side_tight": 33.2,
+        "aerial": 0.0,
+        "side_wide": 62.7,
+        "headon_straight": 0.0
+      },
+      "horses_never_identified": 0,
+      "horses_identified_in_>50%_of_frames": 0,
+      "note": "本映像のみでは画面上の x 座標しか得られず、m 単位の位置・内外は出せない（カメラ校正が必要）"
+    },
+    "races/s9": {
+      "single_frame_id_precision_%": 86.6,
+      "offline_id_precision_%": 90.9,
+      "offline_id_recall_of_visible_cloths_%": 84.7,
+      "horse_frames_identified_%": 23.7,
+      "identified_%_by_shot": {
+        "headon_gate": 0.0,
+        "side_tight": 31.6,
+        "aerial": 0.0,
+        "side_wide": 63.8,
+        "headon_straight": 0.0
+      },
+      "horses_never_identified": 0,
+      "horses_identified_in_>50%_of_frames": 0,
+      "note": "本映像のみでは画面上の x 座標しか得られず、m 単位の位置・内外は出せない（カメラ校正が必要）"
+    }
+  }
+}

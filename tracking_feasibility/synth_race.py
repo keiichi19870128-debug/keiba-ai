@@ -240,10 +240,10 @@ def draw_posbar(img, travs, lanes, nums):
         cv2.putText(img, s, (int(x - tw / 2), int(y + th / 2)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, txtc, 2, cv2.LINE_AA)
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    rng = np.random.default_rng(11)
-    frames, finished = simulate()
+def main(seed=7, out=OUT):
+    os.makedirs(out, exist_ok=True)
+    rng = np.random.default_rng(seed + 4)
+    frames, finished = simulate(seed)
     nums = np.arange(1, N + 1)
     coats = [tuple(int(c) for c in rng.integers(20, 90, 3) * np.array([0.5, 0.8, 1.3]).clip(0, 2.5)) for _ in range(N)]
     palette = [(0, 0, 200), (200, 0, 0), (0, 160, 0), (0, 200, 220), (180, 0, 180), (240, 240, 240), (20, 20, 20), (0, 120, 255)]
@@ -256,7 +256,7 @@ def main():
     enc = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24",
                             "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
                             "-b:v", "4M", "-maxrate", "4M", "-bufsize", "8M", "-pix_fmt", "yuv420p",
-                            os.path.join(OUT, "race.mp4")], stdin=subprocess.PIPE)
+                            os.path.join(out, "race.mp4")], stdin=subprocess.PIPE)
     cam_d = None
     img = np.zeros((H, W, 3), np.uint8)
     for fi, (t, trav, lane) in enumerate(frames):
@@ -326,11 +326,14 @@ def main():
         truth["overlay"][fi] = overlay_on
     enc.stdin.close()
     enc.wait()
-    np.savez_compressed(os.path.join(OUT, "truth.npz"), nums=nums, waku=[waku_of(n) for n in nums],
+    np.savez_compressed(os.path.join(out, "truth.npz"), nums=nums, waku=[waku_of(n) for n in nums],
                         finished=finished, **truth)
-    json.dump({"shots": shot_names, "fps": FPS, "frames": T}, open(os.path.join(OUT, "shots.json"), "w"))
+    json.dump({"shots": shot_names, "fps": FPS, "frames": T}, open(os.path.join(out, "shots.json"), "w"))
     print("frames", T, "duration", T / FPS, "winner", nums[np.nanargmin(finished)], "time", np.nanmin(finished))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # 使い方: python synth_race.py [seed] [出力フォルダ]
+    sd = int(sys.argv[1]) if len(sys.argv) > 1 else 7
+    od = sys.argv[2] if len(sys.argv) > 2 else OUT
+    sys.exit(main(sd, od))
