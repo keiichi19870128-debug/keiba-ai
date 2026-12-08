@@ -1,0 +1,111 @@
+{
+  "input": {
+    "frames_total": 1039,
+    "fps": 10,
+    "analyzed_every": 2,
+    "horses": 18,
+    "bitrate": "H.264 4Mbps 1920x1080",
+    "wall_sec": 213.7
+  },
+  "A_overlay": {
+    "analyzed_frames": 480,
+    "overlay_missing_frames(analyzed)": 40,
+    "icon_detection_rate_%": 91.9,
+    "ocr_identified_%_of_icons": 34.7,
+    "ocr_id_precision_%": 98.3,
+    "tracking_filled_%_of_icons": 35.3,
+    "tracking_id_precision_%": 93.5,
+    "unidentified_%_of_icons": 30.0,
+    "gap_to_leader_abs_err_m_observed(median/p95)": [
+      0.04,
+      0.07
+    ],
+    "gap_to_leader_abs_err_m_tracked(median/p95)": [
+      0.04,
+      0.07
+    ],
+    "lane_abs_err_m(median/p95)": [
+      0.25,
+      0.45
+    ],
+    "pairwise_order_accuracy_%": 99.7,
+    "remaining_distance_telop_ocr_accuracy_%": 100.0,
+    "remaining_distance_telop_read_%": 92.3,
+    "per_horse_unidentified_frames_%": {
+      "1": 9.8,
+      "2": 6.9,
+      "3": 21.9,
+      "4": 17.3,
+      "5": 22.1,
+      "6": 16.7,
+      "7": 7.7,
+      "8": 94.6,
+      "9": 12.3,
+      "10": 30.0,
+      "11": 100.0,
+      "12": 95.2,
+      "13": 27.9,
+      "14": 32.3,
+      "15": 23.5,
+      "16": 4.4,
+      "17": 10.8,
+      "18": 8.1
+    },
+    "cpu_ms_per_frame(median/p95, 1 core)": [
+      1342.1,
+      1539.7
+    ]
+  },
+  "B_broadcast_only": {
+    "headon_gate": {
+      "frames": 31,
+      "visible_cloths_per_frame": 0.0,
+      "readable_size_cloths_per_frame": 0.0,
+      "correctly_identified_horses_per_frame": 0.0,
+      "identified_%_of_18": 0.0,
+      "ocr_precision_%": 0.0,
+      "pairwise_order_accuracy_%": null
+    },
+    "side_tight": {
+      "frames": 219,
+      "visible_cloths_per_frame": 8.18,
+      "readable_size_cloths_per_frame": 8.18,
+      "correctly_identified_horses_per_frame": 3.66,
+      "identified_%_of_18": 20.3,
+      "ocr_precision_%": 91.2,
+      "pairwise_order_accuracy_%": 100.0
+    },
+    "aerial": {
+      "frames": 106,
+      "visible_cloths_per_frame": 17.75,
+      "readable_size_cloths_per_frame": 0.0,
+      "correctly_identified_horses_per_frame": 0.0,
+      "identified_%_of_18": 0.0,
+      "ocr_precision_%": null,
+      "pairwise_order_accuracy_%": null
+    },
+    "side_wide": {
+      "frames": 86,
+      "visible_cloths_per_frame": 12.9,
+      "readable_size_cloths_per_frame": 12.9,
+      "correctly_identified_horses_per_frame": 6.87,
+      "identified_%_of_18": 38.2,
+      "ocr_precision_%": 96.9,
+      "pairwise_order_accuracy_%": 100.0
+    },
+    "headon_straight": {
+      "frames": 78,
+      "visible_cloths_per_frame": 0.0,
+      "readable_size_cloths_per_frame": 0.0,
+      "correctly_identified_horses_per_frame": 0.0,
+      "identified_%_of_18": 0.0,
+      "ocr_precision_%": 0.0,
+      "pairwise_order_accuracy_%": null
+    }
+  },
+  "B_horses_not_identified_within_last_3s_%(mean)": 73.6,
+  "B_cpu_ms_per_frame(median/p95, 1 core)": [
+    422.3,
+    996.6
+  ]
+}

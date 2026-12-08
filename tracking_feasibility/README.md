@@ -1,5 +1,7 @@
 # 実証実験: 競馬中継映像からの馬番・位置の画像認識（自作素材）
 
+調査結果と判定は [REPORT.md](REPORT.md) を参照。
+
 JRA の映像・音声・グラフィックは一切使っていません。すべて自作の合成素材です。
 
 | ファイル | 内容 |
@@ -13,7 +15,7 @@ JRA の映像・音声・グラフィックは一切使っていません。す�
 pip install opencv-python-headless numpy scipy pytesseract
 sudo apt-get install -y tesseract-ocr ffmpeg
 python synth_race.py   # out/race.mp4, out/truth.npz（約2分）
-python analyze.py      # out/results.json（4コアで約15〜20分）
+python analyze.py      # out/results.json（4コアで約4分。OMP_THREAD_LIMIT=1 必須）
 ```
 
 ## 合成素材の前提（実映像との違い）
