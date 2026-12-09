@@ -209,45 +209,61 @@ class Renderer:
                     text(dr, (x - s.width / 2 - 4 * k, y), lab, 18 * k, (255, 220, 120, 255), anchor="rm", bold=False)
                 else:
                     text(dr, (x, y + s.height / 2 + 2 * k), lab, 18 * k, (255, 220, 120, 255), anchor="ma", bold=False)
-        self._labels(im, labels)
+        self._labels(im, labels, place)
         self._tickers(dr, t)
         self._footer(dr, im)
         self.stats["frames"] += 1
         return im
 
-    def _labels(self, im, labels):
-        """馬名は最後に描き、背景の板を付けて重なっても読めるようにする。ラベル同士の重なりは段をずらして避ける。"""
+    def _labels(self, im, labels, place):
+        """馬名は最後に描き、背景の板を付ける。ほかの馬のアイコンやラベルと重ならない位置を順に探す。"""
         k = self.k
         dr = ImageDraw.Draw(im)
-        boxes = []
         size = (26 if self.portrait else 24) * k
         fnt = font(int(size))
+        rr = self.r * 1.25
+        icons = {i: (x - rr, y - rr, x + rr, y + rr) for i, (x, y, _) in place.items()}
+        boxes = []
+
+        def hit(box, own):
+            return any(box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3]
+                       for j, b in list(icons.items()) if j != own) or \
+                any(box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3] for b in boxes)
+
         for i, x, y, s in labels:
             nm = self.names[i]
-            tw = dr.textlength(nm, font=fnt)
-            th = size * 1.25
             pad = 6 * k
-            for step in range(8):
-                if self.portrait:
-                    bx0 = x + s.width / 2 + 8 * k
-                    off = (step + 1) // 2 * (1 if step % 2 else -1)
-                    by0 = y - th / 2 + off * (th + 4 * k)
-                else:
-                    bx0 = x - tw / 2 - pad
-                    by0 = y - s.height / 2 - th - 10 * k - step * (th + 4 * k)
-                box = (bx0, by0, bx0 + tw + 2 * pad, by0 + th)
-                if not any(box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3] for b in boxes):
+            w, h = dr.textlength(nm, font=fnt) + 2 * pad, size * 1.25
+            half = s.width / 2 + 8 * k
+            if self.portrait:
+                cands = [(x + half, y - h / 2), (x - half - w, y - h / 2)]
+                for st in range(1, 6):
+                    cands += [(x + half, y - h / 2 + sg * st * (h + 4 * k)) for sg in (-1, 1)]
+            else:
+                cands = [(x - w / 2, y - half - h), (x - w / 2, y + half), (x + half, y - h / 2), (x - half - w, y - h / 2)]
+                for st in range(1, 6):
+                    cands += [(x - w / 2, y - half - h - st * (h + 4 * k)), (x - w / 2, y + half + st * (h + 4 * k))]
+            box = None
+            for bx, by in cands:
+                c = (bx, by, bx + w, by + h)
+                if c[0] >= 0 and c[2] <= self.W and not hit(c, i):
+                    box = c
                     break
+            box = box or (cands[0][0], cands[0][1], cands[0][0] + w, cands[0][1] + h)
             boxes.append(box)
-            dr.rounded_rectangle(box, radius=int(8 * k), fill=(10, 14, 12, 200), outline=(255, 210, 80, 255), width=max(1, int(2 * k)))
-            text(dr, ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2), nm, size, (255, 230, 150, 255), anchor="mm", shadow=False)
+            # ラベルと馬を細い線でつなぐ（離れた位置に置いたとき用）
+            cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+            if abs(cx - x) > w / 2 + half or abs(cy - y) > h + half:
+                dr.line((x, y, cx, cy), fill=(255, 210, 80, 200), width=max(1, int(2 * k)))
+            dr.rounded_rectangle(box, radius=int(8 * k), fill=(10, 14, 12, 210), outline=(255, 210, 80, 255), width=max(1, int(2 * k)))
+            text(dr, (cx, cy), nm, size, (255, 230, 150, 255), anchor="mm", shadow=False)
 
     def _axis_geom(self):
         k = self.k
         if self.portrait:
             # 縦軸: 上が先頭、下へ行くほど後ろ
-            return dict(a0=360 * k, a1=self.H - 330 * k, cross0=150 * k, cross_step=(2 * self.r + 16 * k))
-        return dict(a0=self.W - 150 * k, a1=150 * k, cross0=740 * k, cross_step=-(2 * self.r + 14 * k))
+            return dict(a0=360 * k, a1=self.H - 330 * k, cross0=150 * k, cross_step=(2.5 * self.r + 8 * k))
+        return dict(a0=self.W - 150 * k, a1=150 * k, cross0=740 * k, cross_step=-(2.5 * self.r + 8 * k))
 
     def _place(self, d):
         g = self._axis_geom()
@@ -258,10 +274,11 @@ class Renderer:
         for i in order:
             gap = float(lead - d[i])
             a = g["a0"] + min(gap, self.span) / self.span * (g["a1"] - g["a0"])
+            ri = self.sp[i].width / 2
             row = 0
-            while any(abs(a - pa) < 2.3 * self.r and pr == row for pa, pr in taken):
+            while any(abs(a - pa) < 1.08 * (ri + pr_) and pr == row for pa, pr, pr_ in taken):
                 row += 1
-            taken.append((a, row))
+            taken.append((a, row, ri))
             c = g["cross0"] + (row + 0.5) * g["cross_step"] + (0 if self.portrait else -40 * k)
             place[i] = (c, a, gap) if self.portrait else (a, c, gap)
         return place
@@ -324,5 +341,5 @@ class Renderer:
             text(dr, (50 * k, y + 30 * k), NOTE_ROWS, 20 * k, (200, 225, 255, 255), bold=False)
             text(dr, (W - 50 * k, y + 64 * k), CREDIT, 19 * k, (235, 235, 235, 255), anchor="ra", bold=False)
         if self.o.edition != "pro":
-            text(dr, (W - 30 * k, 30 * k if self.portrait else H / 2), "無料版", 30 * k, (255, 255, 255, 150),
+            text(dr, (W - 30 * k, 30 * k if self.portrait else 130 * k), "無料版", 30 * k, (255, 255, 255, 150),
                  anchor="ra", bold=True)

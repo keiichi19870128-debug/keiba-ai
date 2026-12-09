@@ -9,8 +9,13 @@ VERSION = "0.9.0"
 
 # JV-Link の Sid（JRA-VAN ソフト登録の手順: 作者ID/ソフトウェアID/ソフト名/バージョン）
 # 作者 ID・ソフトウェア ID は JRA-VAN の作者登録後に発行される。発行までは仕様書のとおり "UNKNOWN" を使う。
-AUTHOR_ID = os.environ.get("RRS_AUTHOR_ID", "")        # 例 SAxxxxxx（未取得）
-SOFTWARE_ID = os.environ.get("RRS_SOFTWARE_ID", "")    # 例 SDxxxxxx（未取得）
+# 配布版はビルド時に rrs/_sid.py（build.ps1 が環境変数 RRS_AUTHOR_ID / RRS_SOFTWARE_ID から生成）へ書き込む。
+try:
+    from ._sid import AUTHOR_ID as _A, SOFTWARE_ID as _S  # type: ignore
+except ImportError:
+    _A = _S = ""
+AUTHOR_ID = os.environ.get("RRS_AUTHOR_ID", _A)        # 例 SAxxxxxx（未取得）
+SOFTWARE_ID = os.environ.get("RRS_SOFTWARE_ID", _S)    # 例 SDxxxxxx（未取得）
 SID_SOFT_NAME = "RaceReplayStudio"                      # 半角英数字・_・. のみ。ソフト名＋バージョンで 45byte 以内
 SID_VERSION = "Ver." + VERSION + "_x64"
 
@@ -41,6 +46,10 @@ def output_dir() -> Path:
 
 
 def resource_path(*parts) -> Path:
-    """PyInstaller で固めた場合も同梱リソースを見つける。"""
-    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-    return base.joinpath(*parts)
+    """同梱リソース（ffmpeg/, fonts/, docs/）の場所。
+    配布版（PyInstaller）は展開先の直下、開発時は product/ 直下 → product/vendor/ の順に探す。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS).joinpath(*parts)  # noqa: SLF001
+    root = Path(__file__).resolve().parent.parent
+    p = root.joinpath(*parts)
+    return p if p.exists() else root.joinpath("vendor", *parts)

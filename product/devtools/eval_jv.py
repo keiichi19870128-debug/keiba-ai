@@ -174,25 +174,27 @@ def real_case(path, venue, surface, kubun, geo_offset=0.0):
         corners.append((cno, notation([nums[x] for x in o], gaps)))
     ra, ses = build_records(dist, venue, surface, kubun, off, horses, corners, title=Path(path).stem)
     facts = from_records(ra, ses)
-    out = {}
-    for m in ("M0", "M6"):
-        rec = reconstruct(facts, m)
-        e_t, e_m, ok, tot = [], [], 0, 0
-        row = {u: k for k, u in enumerate(rec.nums)}
-        for k, p in enumerate(P):
-            v = 200.0 / off[k]
-            est = np.array([rec.pass_time(row[nums[i]], p) for i in range(n)])
-            tru = Tt[:, k]
-            e_t += list(np.abs(est - tru)); e_m += list(np.abs(est - tru) * v)
-            for a in range(n):
-                for b in range(a + 1, n):
-                    if abs(tru[a] - tru[b]) >= 0.05:
-                        tot += 1
-                        ok += (tru[a] < tru[b]) == (est[a] < est[b])
-        q = lambda x, p: round(float(np.percentile(x, p)), 2)  # noqa: E731
-        first = [e_m[i] for i in range(n)]  # 最初の棒
-        out[m] = dict(err_m_med=q(e_m, 50), err_m_p95=q(e_m, 95), err_m_max=round(max(e_m), 1),
-                      first_pole_med=q(first, 50), order_at_poles=round(100 * ok / tot, 1), poles=len(P), horses=n)
+    return {m: pole_metrics(reconstruct(facts, m), nums, Tt, off) for m in ("M0", "M6")}
+
+
+def pole_metrics(rec, nums, Tt, off):
+    """各ハロン棒での推定通過時刻と正解（各馬ラップの累積）の差。nums[i] は Tt の i 行目の馬番。"""
+    n, P = len(nums), rec.facts.poles
+    e_m, ok, tot = [], 0, 0
+    row = {u: k for k, u in enumerate(rec.nums)}
+    for k, p in enumerate(P):
+        v = 200.0 / off[k]
+        est = np.array([rec.pass_time(row[nums[i]], p) for i in range(n)])
+        tru = Tt[:, k]
+        e_m += list(np.abs(est - tru) * v)
+        for a in range(n):
+            for b in range(a + 1, n):
+                if abs(tru[a] - tru[b]) >= 0.05:
+                    tot += 1
+                    ok += (tru[a] < tru[b]) == (est[a] < est[b])
+    q = lambda x, p: round(float(np.percentile(x, p)), 2)  # noqa: E731
+    return dict(err_m_med=q(e_m, 50), err_m_p95=q(e_m, 95), err_m_max=round(max(e_m), 1),
+                first_pole_med=q(e_m[:n], 50), order_at_poles=round(100 * ok / tot, 1), poles=len(P), horses=n)
     return out
 
 

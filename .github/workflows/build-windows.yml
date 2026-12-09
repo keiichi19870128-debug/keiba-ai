@@ -1,0 +1,27 @@
+# Windows 用インストーラーのビルド。手動実行（workflow_dispatch）のみ。自動では動かない。
+# 非公開リポジトリでは GitHub Actions の無料枠の分数を消費する（Windows は 2 倍換算）。
+name: build-windows
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: product
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File packaging\build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RaceReplayStudio-setup
+          path: product/dist/RaceReplayStudio_Setup_*.exe
+          retention-days: 14

@@ -1,0 +1,25 @@
+第三者の著作物一覧（JRA-VAN 登録基準 3 による記載）
+
+本ソフトウェアの配布ファイルには、作者以外の次の著作物が含まれます。いずれも各ライセンスにより再配布が許諾されています。
+
+名称                     著作者                                  ライセンス / 使用許可
+-------------------------------------------------------------------------------------------------
+Python 3 実行環境        Python Software Foundation               PSF License（再配布可）
+NumPy                    NumPy Developers                         BSD 3-Clause（再配布可）
+SciPy                    SciPy Developers                         BSD 3-Clause（再配布可）
+Pillow                   Jeffrey A. Clark and contributors        MIT-CMU License（再配布可）
+Flask                    Pallets                                  BSD 3-Clause（再配布可）
+Werkzeug / Jinja2 / MarkupSafe / ItsDangerous / Click / Blinker
+                         Pallets                                  BSD 3-Clause（再配布可）
+cryptography             Python Cryptographic Authority           Apache 2.0 / BSD（再配布可）
+pywin32                  Mark Hammond and contributors            PSF License（再配布可）
+PyInstaller ブートローダ PyInstaller Development Team             GPL 2.0（ブートローダ例外により再配布可）
+FFmpeg（LGPL 構成）      FFmpeg developers                        LGPL 2.1 以降（再配布可）。ffmpeg\LICENSE.txt を同梱。
+                                                                  ソースコード: https://ffmpeg.org/ / ビルド: BtbN/FFmpeg-Builds
+libvpx                   The WebM Project authors                 BSD 3-Clause（再配布可）
+Noto Sans CJK JP         Adobe / Google                           SIL Open Font License 1.1（再配布可）。fonts\OFL.txt を同梱。
+
+JV-Link は JRA システムサービス株式会社の著作物であり、本ソフトウェアには含みません（利用者が別途インストールします）。
+JV-Data（競馬データ）は本ソフトウェアに含みません。体験データは作者が作成した架空のデータです。
+コースの寸法（周長・直線距離など）は JRA が公表している数値を参照しています。
+各ライセンスの全文は、配布物の各フォルダ（ffmpeg, fonts）および各プロジェクトの配布元で確認できます。

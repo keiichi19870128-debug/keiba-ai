@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>レース展開アニメーター 使い方</title>
+<style>body{font-family:"Yu Gothic UI","Meiryo",sans-serif;max-width:860px;margin:30px auto;padding:0 20px;line-height:1.8;color:#1d2420}
+h1{border-bottom:3px solid #1f6f4a}h2{margin-top:2em;border-left:6px solid #1f6f4a;padding-left:10px}code,kbd{background:#eef2ee;padding:1px 5px;border-radius:4px}
+table{border-collapse:collapse}td,th{border:1px solid #ccd;padding:4px 10px}.box{background:#fff8e6;border:1px solid #e8c66a;padding:10px 14px;border-radius:8px}</style></head><body>
+<h1>レース展開アニメーター 使い方（版 0.9.0）</h1>
+<p>JRA-VAN Data Lab. のレース成績から、各馬の位置の移り変わりを<b>推定</b>してアニメーションにし、動画編集に使える MP4・透過 WebM・透過 MOV に書き出すソフトです。処理はすべてお使いの PC の中で行い、競馬データを外部へ送ることはありません。</p>
+<ul><li><a href="#req">動作環境</a></li><li><a href="#start">はじめに</a></li><li><a href="#make">動画の作り方</a></li><li><a href="#read">画面の見方（実測と推定）</a></li>
+<li><a href="#edit">編集ソフトでの使い方</a></li><li><a href="#post">投稿するときの決まり</a></li><li><a href="#edition">無料版と有料版</a></li><li><a href="#trouble">困ったとき</a></li><li><a href="#privacy">データの扱い</a></li></ul>
+
+<h2 id="req">動作環境</h2>
+<table><tr><th>OS</th><td>Windows 10 / 11（64bit）</td></tr>
+<tr><th>JV-Link</th><td>64bit 対応版（JRA-VAN SDK 5.0.0 以降に対応する版）。JRA-VAN のサイトからインストールしてください。</td></tr>
+<tr><th>契約</th><td>JRA-VAN Data Lab. の利用契約（ご自身の契約）。体験データは契約なしで使えます。</td></tr>
+<tr><th>空き容量</th><td>5GB 以上を推奨（透過 MOV は 1 本で数 GB になることがあります）</td></tr></table>
+
+<h2 id="start">はじめに</h2>
+<ol><li>インストーラー（<code>RaceReplayStudio_Setup_0.9.0.exe</code>）を実行します。</li>
+<li>スタートメニューの「レース展開アニメーター」を起動すると、黒いウィンドウとブラウザの画面が開きます。<b>黒いウィンドウを閉じるとソフトが終了</b>します。</li>
+<li>はじめて JV-Link を使う場合は「JV-Link 設定」で利用キーとデータの保存先を設定します。</li>
+<li>契約前に試す場合は「体験データ（架空のレース）」を選び「取り込む」を押します。全 10 競馬場の架空レースで一通り試せます。</li></ol>
+
+<h2 id="make">動画の作り方</h2>
+<ol><li><b>データを取り込む</b>: 期間を選んで「取り込む」。JV-Link がレース成績をダウンロードします（初回は時間がかかります）。当日のレースは、成績が確定した後に取り込めます。</li>
+<li><b>レースを選ぶ</b>: 最初は GⅠ だけが表示されます。「GⅡ・GⅢ」「すべて」、競馬場、芝・ダートで絞り込めます。</li>
+<li><b>注目馬を選ぶ</b>（任意・6 頭まで）: 選んだ馬は大きく縁取りされ、馬名が付きます。ほかの馬は少し暗くなります。</li>
+<li><b>画面を選ぶ</b>: 「通常（横 16:9）」は通常の動画、「Shorts（縦 9:16）」は YouTube ショート・TikTok 向けです。</li>
+<li><b>形式を選ぶ</b>: 下の表を参考にしてください。右下にプレビューが出ます。</li>
+<li>「<b>動画を作る</b>」。終わると保存先（標準は「ビデオ\RaceReplayStudio」）にファイルができます。</li></ol>
+<table><tr><th>形式</th><th>向いている使い方</th></tr>
+<tr><td>MP4（背景あり）</td><td>そのまま使う・どの編集ソフトでも可</td></tr>
+<tr><td>透過 WebM（VP9）</td><td>実況画面や別素材に重ねる（CapCut・DaVinci Resolve・OBS・ブラウザ）</td></tr>
+<tr><td>透過 MOV（ProRes 4444）</td><td>Premiere Pro・Final Cut Pro・DaVinci Resolve で重ねる（ファイルが大きい）</td></tr>
+<tr><td>透過 MOV（QuickTime Animation）</td><td>古い編集ソフト・AviUtl（L-SMASH Works）など</td></tr>
+<tr><td>MP4（グリーンバック）</td><td>透過に対応しない編集ソフトでクロマキー合成</td></tr>
+<tr><td>透過 PNG 連番（zip）</td><td>フレーム単位で加工したい場合</td></tr></table>
+
+<h2 id="read">画面の見方（実測と推定の区別）</h2>
+<div class="box">このソフトの位置は、JRA-VAN の公式記録から計算した<b>推定</b>です。実際に各馬を計測した位置ではありません。</div>
+<ul><li><b>公式記録にもとづく時点</b>: 馬のまわりに<b>白い輪</b>が広がる瞬間（ゴール・残り 600m・先頭のハロン通過）。</li>
+<li><b>推定</b>: それ以外のすべての時点の位置。「残り ○m（推定）」と表示します。</li>
+<li><b>段の上下</b>は重なりを避けるための配置で、内・外の位置ではありません（公式記録に内外の情報はありません）。</li>
+<li>「A→B の間に X番が Y番の前へ」は、公式の通過順・着順の違いから分かる事実です。区間のどの時点で入れ替わったかは分かりません。</li>
+<li>使っている公式記録: 先頭馬のハロンタイム、各馬の走破タイム・着差・上がり 3F、コーナー通過順。コーナーの位置は JRA 公表のコース寸法からの推定です。</li>
+<li>目安の精度（開発者の検証）: 位置の誤差は中央値で 2〜3m、大きいときで 10m 程度。発走直後と、コーナー通過順の記録がない区間で大きくなります。</li></ul>
+
+<h2 id="edit">編集ソフトでの使い方</h2>
+<ul><li>透過ファイルは、レース映像以外の背景（自作の図・実況画面など）に重ねて使えます。<b>JRA のレース映像（静止画を含む）は投稿に使えません</b>。</li>
+<li>Premiere Pro: ProRes 4444 の MOV を読み込むと透過されます。</li>
+<li>DaVinci Resolve: WebM・ProRes 4444 とも透過で読み込めます。</li>
+<li>CapCut（PC 版）: 透過 WebM を使ってください。</li>
+<li>Final Cut Pro（Mac）: ProRes 4444 の MOV を使ってください。</li></ul>
+
+<h2 id="post">投稿するときの決まり（必ずお読みください）</h2>
+<p>JRA-VAN「<a href="https://jra-van.jp/info/post_guide.html">投稿ガイドライン</a>」に従ってください。主な点:</p>
+<ul><li>動画内の<b>出典表記</b>（「出典：レース展開アニメーター（JRA-VAN Data Lab. のデータをもとに推定）」）を消したり隠したりしないでください。</li>
+<li>タイム・ラップ・着差などの<b>元データを書き写して</b>動画や概要欄に載せないでください。このソフトは元データを書き出す機能を持っていません。</li>
+<li>同じような素材を<b>大量に連続して投稿</b>しないでください。ご自身の考察・分析の一部として使ってください。</li>
+<li>JRA のレース映像・音声・写真は使えません。</li>
+<li>収益化した動画での利用は、上のガイドラインの範囲で可能です（JRA-VAN サポートデスクの回答による）。</li></ul>
+
+<h2 id="edition">無料版と有料版</h2>
+<table><tr><th></th><th>無料版</th><th>有料版</th></tr>
+<tr><td>解像度</td><td>1280×720（Shorts 720×1280）</td><td>1920×1080（Shorts 1080×1920）</td></tr>
+<tr><td>形式</td><td>MP4・透過 WebM</td><td>すべて（透過 MOV・グリーンバック・PNG 連番を含む）</td></tr>
+<tr><td>透かし</td><td>「無料版」</td><td>なし</td></tr>
+<tr><td>レース・注目馬・Shorts</td><td colspan="2">制限なし（同じ）</td></tr></table>
+<p>有料版は、購入後に届くライセンスファイル（.rrslic）を画面右上「ライセンス」から登録します。ライセンス確認のための通信はしません。</p>
+
+<h2 id="trouble">困ったとき</h2>
+<p>画面右上「診断・問い合わせ」で、JV-Link・動画エンコーダ・フォント・空き容量を確認できます。お問い合わせの際は「診断情報をコピー」した内容を貼り付けてください（競馬データ・馬名・個人のフォルダ名は含まれません）。よくある質問は同梱の <code>FAQ.txt</code> にあります。</p>
+<p>お問い合わせ先: （作者登録後に記入）　回答は 48 時間以内に行います。</p>
+
+<h2 id="privacy">データの扱い</h2>
+<ul><li>JV-Link で取得したデータ、作った動画、ライセンスはすべてお使いの PC の中だけに保存されます。作者のサーバーへ送る機能はありません。</li>
+<li>取り込んだレース情報は <code>%LOCALAPPDATA%\RaceReplayStudio</code> に保存されます（アンインストール時に削除されます）。</li>
+<li>元データ（タイム等）を CSV などで書き出す機能はありません。</li></ul>
+</body></html>

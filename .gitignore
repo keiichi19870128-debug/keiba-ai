@@ -34,3 +34,4 @@ product/**/*.webm
 product/**/*.mov
 product/**/realdata*/
 *.license.key
+product/rrs/_sid.py

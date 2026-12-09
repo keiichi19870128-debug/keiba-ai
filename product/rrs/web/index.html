@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>__APP__</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#1d2420;--sub:#5d6862;--line:#dfe3df;--acc:#1f6f4a;--warn:#a05a00;--err:#b3261e}
+*{box-sizing:border-box}body{margin:0;font-family:"Yu Gothic UI","Meiryo",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;background:#17321f;color:#fff}
+header h1{font-size:18px;margin:0}header .sp{flex:1}header a,header button{color:#fff;background:none;border:1px solid #ffffff55;border-radius:6px;padding:5px 10px;cursor:pointer;text-decoration:none;font-size:13px}
+main{display:grid;grid-template-columns:minmax(380px,1fr) minmax(420px,1.3fr);gap:16px;padding:16px 20px;max-width:1500px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 10px}.step{display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;text-align:center;line-height:22px;font-size:13px;margin-right:6px}
+label{margin-right:12px;white-space:nowrap}input[type=date],input[type=text],select{padding:5px 7px;border:1px solid var(--line);border-radius:6px;font:inherit}
+button.p{background:var(--acc);color:#fff;border:0;border-radius:7px;padding:8px 16px;font:inherit;font-weight:bold;cursor:pointer}button.s{background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 12px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}.note{color:var(--sub);font-size:12.5px;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}tr.race{cursor:pointer}tr.race:hover{background:#eef5f0}tr.sel{background:#dcefe3}
+.races{max-height:420px;overflow:auto}.g{font-weight:bold;color:#7a4d00}
+.runners{columns:2;font-size:14px}.runners label{display:block;margin:2px 0}
+.waku{display:inline-block;width:18px;height:18px;border-radius:3px;border:1px solid #999;vertical-align:middle;margin-right:4px}
+.bar{height:10px;background:#e7ebe7;border-radius:5px;overflow:hidden}.bar>div{height:100%;background:var(--acc);width:0}
+#pv{width:100%;border-radius:8px;background:#18281e;min-height:120px}.free{color:var(--warn)}.err{color:var(--err)}
+.diag li{margin:3px 0}.lv-ok{color:var(--acc)}.lv-error{color:var(--err)}.lv-warn{color:var(--warn)}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;margin-left:6px}
+</style></head><body>
+<header><h1>__APP__</h1><span class="tag" id="ed">…</span><span class="sp"></span>
+<a href="/manual" target="_blank">使い方</a><button onclick="showDiag()">診断・問い合わせ</button><button onclick="document.getElementById('licdlg').showModal()">ライセンス</button></header>
+<main>
+<section>
+ <div class="card"><h2><span class="step">1</span>データを取り込む</h2>
+  <div class="row"><label><input type="radio" name="src" value="jv" checked onchange="srcChanged()"> JV-Link（ご自身の Data Lab. 契約）</label>
+   <label><input type="radio" name="src" value="demo" onchange="srcChanged()"> 体験データ（架空のレース）</label></div>
+  <div class="row" id="jvrow"><input type="date" id="dfrom"> 〜 <input type="date" id="dto">
+   <button class="p" onclick="doSync()">取り込む</button><button class="s" onclick="jvSettings()">JV-Link 設定</button></div>
+  <div class="bar"><div id="syncbar"></div></div><div class="note" id="syncmsg">期間のレース成績を JV-Link から取り込みます（初回は時間がかかります）。データはこの PC の中だけに保存されます。</div>
+ </div>
+ <div class="card"><h2><span class="step">2</span>レースを選ぶ</h2>
+  <div class="row"><label><input type="checkbox" id="fG1" checked onchange="loadRaces()"> GⅠ</label><label><input type="checkbox" id="fG23" onchange="loadRaces()"> GⅡ・GⅢ</label>
+   <label><input type="checkbox" id="fAll" onchange="loadRaces()"> すべて</label>
+   <select id="fVenue" onchange="loadRaces()"><option value="">全競馬場</option></select>
+   <select id="fSurf" onchange="loadRaces()"><option value="">芝・ダート</option><option>芝</option><option>ダ</option></select></div>
+  <div class="races"><table><thead><tr><th>日付</th><th>場</th><th>R</th><th>レース</th><th>距離</th><th>頭</th></tr></thead><tbody id="rlist"></tbody></table></div>
+  <div class="note" id="rnote"></div>
+ </div>
+</section>
+<section>
+ <div class="card"><h2><span class="step">3</span>動画の設定</h2>
+  <div id="rtitle" class="note">左でレースを選んでください。</div>
+  <div class="row"><b>注目馬</b><span class="note">（最大 6 頭。強調表示し、名前を表示します）</span></div>
+  <div class="runners" id="runners"></div>
+  <div class="row"><b>画面</b><label><input type="radio" name="lay" value="landscape" checked onchange="preview()"> 通常（横 16:9）</label>
+   <label><input type="radio" name="lay" value="shorts" onchange="preview()"> Shorts（縦 9:16）</label></div>
+  <div class="row"><b>形式</b><span id="fmts"></span></div>
+  <div class="row"><b>タイトル</b><input type="text" id="title" size="34" placeholder="空欄ならレース名"></div>
+  <img id="pv" alt="プレビュー">
+  <div class="note">位置は公式記録（先頭のハロンタイム・走破タイム・着差・上がり3F・コーナー通過順）からの<b>推定</b>です。白い輪の時点だけが公式記録に基づく時点です。出典表記は動画に自動で入ります（消さないでください）。</div>
+ </div>
+ <div class="card"><h2><span class="step">4</span>作る</h2>
+  <div class="row"><button class="p" id="genbtn" onclick="generate()" disabled>動画を作る</button><button class="s" id="cancelbtn" onclick="cancelJob()" disabled>中止</button>
+   <button class="s" onclick="openOut()">保存先を開く</button></div>
+  <div class="bar"><div id="genbar"></div></div><div class="note" id="genmsg"></div><div id="genres"></div>
+  <div class="note">投稿のときは JRA-VAN「投稿ガイドライン」に従ってください: 出典表記を残す・タイムなどの元データを動画や概要欄に書き写さない・同じ素材を大量に連続投稿しない。</div>
+ </div>
+</section>
+</main>
+<dialog id="licdlg"><h3>ライセンス</h3><p id="licmsg" class="note"></p>
+ <p>有料版のライセンスファイル（.rrslic）を選んでください。<br><input type="file" id="licfile" accept=".rrslic,.txt"></p>
+ <button class="p" onclick="installLic()">登録</button> <button class="s" onclick="licdlg.close()">閉じる</button></dialog>
+<dialog id="diagdlg" style="max-width:720px"><h3>診断</h3><ul class="diag" id="diagl"></ul>
+ <p class="note">問い合わせの際は下の「診断情報」をコピーして貼り付けてください（競馬データ・馬名・個人のフォルダ名は含まれません）。よくある質問は「使い方」の FAQ にあります。</p>
+ <textarea id="diagt" rows="9" style="width:100%" readonly></textarea><br>
+ <button class="p" onclick="navigator.clipboard.writeText(diagt.value)">診断情報をコピー</button> <button class="s" onclick="diagdlg.close()">閉じる</button></dialog>
+<script>
+const T="__TOKEN__";let ST={},RACE=null,JOB=null;
+const api=(p,o={})=>fetch(p,{...o,headers:{"X-RRS-Token":T,"Content-Type":"application/json",...(o.headers||{})}}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j});
+const demo=()=>document.querySelector("input[name=src]:checked").value==="demo";
+const WAKU=["#fff","#fff","#222","#e33","#36c","#ec2","#3a5","#f80","#f9c"];
+const VEN={"01":"札幌","02":"函館","03":"福島","04":"新潟","05":"東京","06":"中山","07":"中京","08":"京都","09":"阪神","10":"小倉"};
+function ymd(d){return d.toISOString().slice(0,10)}
+async function init(){ST=await api("/api/status");
+ ed.textContent=ST.edition==="pro"?"有料版":"無料版（720p・透かし・MP4/WebM）";ed.className="tag "+(ST.edition==="pro"?"":"free");
+ const now=new Date();dto.value=ymd(now);dfrom.value=ymd(new Date(now-1000*86400*90));
+ for(const[k,v]of Object.entries(VEN))fVenue.add(new Option(v,k));
+ fmts.innerHTML=Object.entries(ST.formats).map(([k,v])=>`<label><input type="checkbox" value="${k}" ${k==="mp4"?"checked":""} ${ST.allowed_formats.includes(k)?"":"disabled"}> ${v}${ST.allowed_formats.includes(k)?"":"（有料版）"}</label>`).join("");
+ if(!ST.windows){document.querySelector("input[value=demo]").checked=true;srcChanged()}else loadRaces()}
+function srcChanged(){jvrow.querySelector("button.s").disabled=demo();syncmsg.textContent=demo()?"体験データは架空の 10 レース（全 10 競馬場）です。「取り込む」を押してください。":"期間のレース成績を JV-Link から取り込みます。データはこの PC の中だけに保存されます。";loadRaces()}
+async function poll(jid,bar,msg,done){const j=await api("/api/job/"+jid);bar.style.width=(j.progress*100)+"%";msg.textContent=j.message;msg.className="note "+(j.state==="error"?"err":"");
+ if(["done","error","cancelled"].includes(j.state)){done(j);return}setTimeout(()=>poll(jid,bar,msg,done),400)}
+async function doSync(){const r=await api("/api/sync",{method:"POST",body:JSON.stringify({demo:demo(),from:dfrom.value,to:dto.value})});
+ poll(r.job,syncbar,syncmsg,()=>loadRaces())}
+async function jvSettings(){const r=await api("/api/jvsettings",{method:"POST",body:"{}"});poll(r.job,syncbar,syncmsg,()=>{})}
+async function loadRaces(){const g=[];if(fG1.checked)g.push("GⅠ");if(fG23.checked)g.push("GⅡ","GⅢ");
+ const q=new URLSearchParams({demo:demo()?"1":"0",grades:fAll.checked?"":g.join(","),venues:fVenue.value,surface:fSurf.value});
+ if(!demo()){q.set("from",dfrom.value);q.set("to",dto.value)}
+ const r=await api("/api/races?"+q);rlist.innerHTML=r.races.map(x=>`<tr class="race" data-k="${x.key}"><td>${x.date}</td><td>${x.venue}</td><td>${x.race_num}</td><td>${x.grade?`<span class="g">${x.grade}</span> `:""}${esc(x.name)}</td><td>${x.surface}${x.distance}</td><td>${x.runners}</td></tr>`).join("");
+ rnote.textContent=r.races.length?"":"レースがありません。期間を確認して「取り込む」を押すか、絞り込みを「すべて」にしてください。";
+ rlist.querySelectorAll("tr").forEach(tr=>tr.onclick=()=>pick(tr,r.races.find(x=>x.key===tr.dataset.k)))}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function pick(tr,race){RACE=race;rlist.querySelectorAll("tr").forEach(x=>x.classList.remove("sel"));tr.classList.add("sel");
+ rtitle.textContent=`${race.date} ${race.venue}${race.race_num}R ${race.name}（${race.surface}${race.distance}m）`;
+ const r=await api(`/api/race/${race.key}/runners?demo=${demo()?1:0}`);
+ runners.innerHTML=r.runners.map(h=>`<label><input type="checkbox" value="${h.umaban}" onchange="limitHL(this)"><span class="waku" style="background:${WAKU[h.wakuban]||"#ccc"}"></span>${h.umaban} ${esc(h.name)} <span class="note">${h.finish_pos?h.finish_pos+"着":esc(h.anomaly||"")}</span></label>`).join("");
+ genbtn.disabled=false;preview()}
+function limitHL(cb){const c=[...runners.querySelectorAll("input:checked")];if(c.length>6){cb.checked=false;alert("注目馬は 6 頭までです")}preview()}
+const hl=()=>[...runners.querySelectorAll("input:checked")].map(x=>+x.value);
+const lay=()=>document.querySelector("input[name=lay]:checked").value;
+let pvT=null;function preview(){if(!RACE)return;clearTimeout(pvT);pvT=setTimeout(()=>{pv.src=`/api/preview/${RACE.key}?token=${T}&demo=${demo()?1:0}&layout=${lay()}&highlight=${hl().join(",")}&frac=0.85`},200)}
+async function generate(){const f=[...fmts.querySelectorAll("input:checked")].map(x=>x.value);
+ try{const r=await api("/api/generate",{method:"POST",body:JSON.stringify({demo:demo(),key:RACE.key,layout:lay(),formats:f,highlight:hl(),title:title.value})});
+ JOB=r.job;genbtn.disabled=true;cancelbtn.disabled=false;genres.innerHTML="";
+ poll(JOB,genbar,genmsg,j=>{genbtn.disabled=false;cancelbtn.disabled=true;if(j.state==="done"){const R=j.result;
+  genres.innerHTML=`<p>保存先: <code>${esc(R.outdir)}</code></p><ul>${Object.values(R.files).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><button class="s" onclick='openOut(${JSON.stringify(R.outdir)})'>フォルダを開く</button>`}})}
+ catch(e){genmsg.textContent=e.message;genmsg.className="note err"}}
+function cancelJob(){if(JOB)api(`/api/job/${JOB}/cancel`,{method:"POST",body:"{}"})}
+function openOut(p){api("/api/open_output",{method:"POST",body:JSON.stringify({path:p||""})})}
+async function showDiag(){diagdlg.showModal();diagl.innerHTML="<li>確認中…</li>";const r=await api("/api/diagnostics");
+ diagl.innerHTML=r.items.map(i=>`<li class="lv-${i.level}"><b>${esc(i.title)}</b>: ${esc(i.detail)}</li>`).join("");diagt.value=r.text}
+async function installLic(){const f=licfile.files[0];if(!f)return;const t=await f.text();
+ const r=await fetch("/api/license",{method:"POST",headers:{"X-RRS-Token":T},body:t}).then(r=>r.json());licmsg.textContent=r.message;if(r.edition==="pro")setTimeout(()=>location.reload(),800)}
+init();
+</script></body></html>
