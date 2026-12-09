@@ -11,6 +11,8 @@ Pillow                   Jeffrey A. Clark and contributors        MIT-CMU Licens
 Flask                    Pallets                                  BSD 3-Clause（再配布可）
 Werkzeug / Jinja2 / MarkupSafe / ItsDangerous / Click / Blinker
                          Pallets                                  BSD 3-Clause（再配布可）
+OpenCV（opencv-python-headless）
+                         OpenCV team                              Apache 2.0（再配布可）
 cryptography             Python Cryptographic Authority           Apache 2.0 / BSD（再配布可）
 pywin32                  Mark Hammond and contributors            PSF License（再配布可）
 PyInstaller ブートローダ PyInstaller Development Team             GPL 2.0（ブートローダ例外により再配布可）

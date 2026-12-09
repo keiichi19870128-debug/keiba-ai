@@ -16,7 +16,7 @@ datas = [
 ]
 datas = [(s, d) for s, d in datas if Path(s).exists() and (Path(s).is_file() or any(Path(s).iterdir()))]
 a = Analysis([str(root / "packaging" / "launcher.py")], pathex=[str(root)], datas=datas,
-             hiddenimports=["win32com.client", "pythoncom", "scipy.interpolate"],
+             hiddenimports=["win32com.client", "pythoncom", "scipy.interpolate", "scipy.ndimage", "cv2"],
              excludes=["tkinter", "matplotlib", "pandas", "IPython", "pytest"], noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="RaceReplayStudio", console=True,

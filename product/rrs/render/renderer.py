@@ -84,6 +84,7 @@ class RenderOptions:
     edition: str = "free"              # free（無料版）/ pro
     span_m: float | None = None
     title: str | None = None
+    view: str = "course"               # course（コース図）/ line（従来の直線表示）
 
     @staticmethod
     def for_layout(layout: str, edition: str = "free", **kw):
@@ -343,3 +344,14 @@ class Renderer:
         if self.o.edition != "pro":
             text(dr, (W - 30 * k, 30 * k if self.portrait else 130 * k), "無料版", 30 * k, (255, 255, 255, 150),
                  anchor="ra", bold=True)
+
+
+def make_renderer(rec, opts: RenderOptions):
+    """表示方式に応じた描画器。コース図が未作成の競馬場・直線コースは従来の直線表示にする。"""
+    if opts.view == "course":
+        from .course_view import CourseRenderer  # noqa: PLC0415
+        try:
+            return CourseRenderer(rec, opts)
+        except NotImplementedError:
+            pass
+    return Renderer(rec, opts)

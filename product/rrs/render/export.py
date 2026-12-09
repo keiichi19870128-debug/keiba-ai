@@ -63,12 +63,13 @@ def _meta(title: str) -> list:
 
 
 def render_files(r: Renderer, outdir: str | Path, formats=("mp4", "webm"), basename="race", bg=(24, 40, 30),
-                 t_from: float = 0.0, t_to: float | None = None, progress=None, cancel=None) -> dict:
+                 t_from: float | None = None, t_to: float | None = None, progress=None, cancel=None) -> dict:
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     if r.o.edition != "pro":
         formats = [f for f in formats if f in FREE_FORMATS]
     W, H, fps = r.W, r.H, r.o.fps
+    t_from = getattr(r, "t0", 0.0) if t_from is None else t_from
     t_to = r.end if t_to is None else min(t_to, r.end)
     n = max(1, int((t_to - t_from) * fps))
     ff = ffmpeg_path()

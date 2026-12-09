@@ -179,7 +179,7 @@ def create_app() -> tuple[Flask, Worker]:
     def preview(key):
         a = request.args
         lic = L.current()
-        job = pipeline.Job(key=key, layout=a.get("layout", "landscape"),
+        job = pipeline.Job(key=key, layout=a.get("layout", "landscape"), view=a.get("view", "course"),
                            highlight=[int(x) for x in a.get("highlight", "").split(",") if x], edition=lic.edition)
         _, rec, r = pipeline.prepare(store(a.get("demo") == "1"), job)
         t = float(a.get("frac", 0.8)) * rec.end_time
@@ -201,7 +201,7 @@ def create_app() -> tuple[Flask, Worker]:
         fmts = [f for f in b.get("formats", ["mp4"]) if f in FORMATS and (lic.is_pro or f in FREE_FORMATS)]
         if not fmts:
             return jsonify(error="書き出し形式を選んでください"), 400
-        job = dict(key=b["key"], layout=b.get("layout", "landscape"), formats=fmts,
+        job = dict(key=b["key"], layout=b.get("layout", "landscape"), view=b.get("view", "course"), formats=fmts,
                    highlight=[int(x) for x in b.get("highlight", [])][:6], dim_others=bool(b.get("dim_others", True)),
                    show_names=b.get("show_names", "highlight"), edition=lic.edition, title=b.get("title") or None,
                    outdir=b.get("outdir") or None)

@@ -10,7 +10,7 @@ from .jvdata.jvlink import JVLinkClient
 from .model.facts import from_records
 from .model.reconstruct import reconstruct
 from .render.export import render_files
-from .render.renderer import Renderer, RenderOptions
+from .render.renderer import RenderOptions, make_renderer
 from .store import Store
 
 
@@ -30,6 +30,7 @@ def sync_one_realtime(store: Store, client: JVLinkClient, key16: str) -> dict:
 class Job:
     key: str
     layout: str = "landscape"              # landscape / shorts
+    view: str = "course"                   # course（コース図）/ line（直線表示）
     formats: list = field(default_factory=lambda: ["mp4", "webm"])
     highlight: list = field(default_factory=list)
     dim_others: bool = True
@@ -50,13 +51,13 @@ def prepare(store: Store, job: Job):
     facts = from_records(ra, ses)
     rec = reconstruct(facts)
     opts = RenderOptions.for_layout(job.layout, job.edition, highlight=list(job.highlight), dim_others=job.dim_others,
-                                    show_names=job.show_names, title=job.title)
-    return facts, rec, Renderer(rec, opts)
+                                    show_names=job.show_names, title=job.title, view=job.view)
+    return facts, rec, make_renderer(rec, opts)
 
 
 def generate(store: Store, job: Job, progress=None, cancel=None) -> dict:
     facts, rec, r = prepare(store, job)
     outdir = Path(job.outdir) if job.outdir else config.output_dir()
-    base = safe_name(f"{facts.date.replace('-', '')}_{facts.venue}{int(job.key[-2:])}R_{facts.title}_{job.layout}")
-    files = render_files(r, outdir, job.formats, base, t_from=job.t_from or 0.0, t_to=job.t_to, progress=progress, cancel=cancel)
+    base = safe_name(f"{facts.date.replace('-', '')}_{facts.venue}{int(job.key[-2:])}R_{facts.title}_{job.layout}{'' if job.view == 'course' else '_line'}")
+    files = render_files(r, outdir, job.formats, base, t_from=job.t_from, t_to=job.t_to, progress=progress, cancel=cancel)
     return {"outdir": str(outdir), "files": files, "title": facts.title, "preview": f"{base}_preview.png"}

@@ -49,6 +49,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 6px;b
   <div class="runners" id="runners"></div>
   <div class="row"><b>画面</b><label><input type="radio" name="lay" value="landscape" checked onchange="preview()"> 通常（横 16:9）</label>
    <label><input type="radio" name="lay" value="shorts" onchange="preview()"> Shorts（縦 9:16）</label></div>
+  <div class="row"><b>表示</b><label><input type="radio" name="view" value="course" checked onchange="preview()"> コース図（真上から）</label>
+   <label><input type="radio" name="view" value="line" onchange="preview()"> 直線（先頭からの差）</label></div>
   <div class="row"><b>形式</b><span id="fmts"></span></div>
   <div class="row"><b>タイトル</b><input type="text" id="title" size="34" placeholder="空欄ならレース名"></div>
   <img id="pv" alt="プレビュー">
@@ -103,9 +105,10 @@ async function pick(tr,race){RACE=race;rlist.querySelectorAll("tr").forEach(x=>x
 function limitHL(cb){const c=[...runners.querySelectorAll("input:checked")];if(c.length>6){cb.checked=false;alert("注目馬は 6 頭までです")}preview()}
 const hl=()=>[...runners.querySelectorAll("input:checked")].map(x=>+x.value);
 const lay=()=>document.querySelector("input[name=lay]:checked").value;
-let pvT=null;function preview(){if(!RACE)return;clearTimeout(pvT);pvT=setTimeout(()=>{pv.src=`/api/preview/${RACE.key}?token=${T}&demo=${demo()?1:0}&layout=${lay()}&highlight=${hl().join(",")}&frac=0.85`},200)}
+const view=()=>document.querySelector("input[name=view]:checked").value;
+let pvT=null;function preview(){if(!RACE)return;clearTimeout(pvT);pvT=setTimeout(()=>{pv.src=`/api/preview/${RACE.key}?token=${T}&demo=${demo()?1:0}&layout=${lay()}&view=${view()}&highlight=${hl().join(",")}&frac=0.85`},200)}
 async function generate(){const f=[...fmts.querySelectorAll("input:checked")].map(x=>x.value);
- try{const r=await api("/api/generate",{method:"POST",body:JSON.stringify({demo:demo(),key:RACE.key,layout:lay(),formats:f,highlight:hl(),title:title.value})});
+ try{const r=await api("/api/generate",{method:"POST",body:JSON.stringify({demo:demo(),key:RACE.key,layout:lay(),view:view(),formats:f,highlight:hl(),title:title.value})});
  JOB=r.job;genbtn.disabled=true;cancelbtn.disabled=false;genres.innerHTML="";
  poll(JOB,genbar,genmsg,j=>{genbtn.disabled=false;cancelbtn.disabled=true;if(j.state==="done"){const R=j.result;
   genres.innerHTML=`<p>保存先: <code>${esc(R.outdir)}</code></p><ul>${Object.values(R.files).map(x=>`<li>${esc(x)}</li>`).join("")}</ul><button class="s" onclick='openOut(${JSON.stringify(R.outdir)})'>フォルダを開く</button>`}})}
