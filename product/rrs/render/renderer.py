@@ -347,11 +347,11 @@ class Renderer:
 
 
 def make_renderer(rec, opts: RenderOptions):
-    """表示方式に応じた描画器。コース図が未作成の競馬場・直線コースは従来の直線表示にする。"""
+    """表示方式に応じた描画器。コース図を作れない場合（コース情報がないなど）は従来の直線表示にする。"""
     if opts.view == "course":
         from .course_view import CourseRenderer  # noqa: PLC0415
         try:
             return CourseRenderer(rec, opts)
-        except NotImplementedError:
+        except (NotImplementedError, ValueError, KeyError):
             pass
     return Renderer(rec, opts)
