@@ -23,3 +23,14 @@ tracking_feasibility/out/render/*_preview.png
 tracking_feasibility/out/*.log
 tracking_feasibility/gui_output/
 tracking_feasibility/out/lap_render/
+
+# 製品版: 公式サイトの写し・SDK・実データ・ビルド生成物はコミットしない
+product_docs_src/
+product/build/
+product/dist/
+product/vendor/
+product/**/*.mp4
+product/**/*.webm
+product/**/*.mov
+product/**/realdata*/
+*.license.key

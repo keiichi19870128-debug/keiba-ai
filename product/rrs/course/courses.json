@@ -1,0 +1,498 @@
+{
+ "note": "JRA 公式「コース紹介」のコースデータ（一周距離・直線距離・高低差・発走距離）。2026-12-09 取得。コーナー位置は公表されていないため、courses.py で一周距離と直線距離から楕円近似で推定する（推定値）。",
+ "courses": {
+  "01": {
+   "name": "札幌",
+   "slug": "sapporo",
+   "turf": [
+    {
+     "loop": "",
+     "circ": {
+      "A": 1640.9,
+      "B": 1650.4,
+      "C": 1659.8
+     },
+     "straight": {
+      "A": 266.1,
+      "B": 267.6,
+      "C": 269.1
+     },
+     "height": 0.7,
+     "starts": [
+      1000,
+      1200,
+      1500,
+      1800,
+      2000,
+      2600
+     ]
+    }
+   ],
+   "dirt": {
+    "circ": 1487,
+    "straight": 264.3,
+    "height": 0.9,
+    "starts": [
+     1000,
+     1700,
+     2400
+    ]
+   },
+   "source": "https://www.jra.go.jp/facilities/race/sapporo/course/index.html"
+  },
+  "02": {
+   "name": "函館",
+   "slug": "hakodate",
+   "turf": [
+    {
+     "loop": "",
+     "circ": {
+      "A": 1626.6,
+      "B": 1651.8,
+      "C": 1675.8
+     },
+     "straight": {
+      "A": 262.1,
+      "B": 262.1,
+      "C": 264.5
+     },
+     "height": 3.5,
+     "starts": [
+      1000,
+      1200,
+      1700,
+      1800,
+      2000,
+      2600
+     ]
+    }
+   ],
+   "dirt": {
+    "circ": 1475.8,
+    "straight": 260.3,
+    "height": 3.5,
+    "starts": [
+     1000,
+     1700,
+     2400
+    ]
+   },
+   "source": "https://www.jra.go.jp/facilities/race/hakodate/course/index.html"
+  },
+  "03": {
+   "name": "福島",
+   "slug": "fukushima",
+   "turf": [
+    {
+     "loop": "",
+     "circ": {
+      "A": 1600,
+      "B": 1614.1,
+      "C": 1628.1
+     },
+     "straight": {
+      "A": 292.0,
+      "B": 297.5,
+      "C": 299.7
+     },
+     "height": 1.9,
+     "starts": [
+      1000,
+      1200,
+      1700,
+      1800,
+      2000,
+      2600
+     ]
+    }
+   ],
+   "dirt": {
+    "circ": 1444.6,
+    "straight": 295.7,
+    "height": 2.1,
+    "starts": [
+     1000,
+     1150,
+     1700,
+     2400
+    ]
+   },
+   "source": "https://www.jra.go.jp/facilities/race/fukushima/course/index.html"
+  },
+  "04": {
+   "name": "新潟",
+   "slug": "niigata",
+   "turf": [
+    {
+     "loop": "内",
+     "circ": {
+      "A": 1623,
+      "B": 1648.1
+     },
+     "straight": {
+      "A": 358.7,
+      "B": 358.7
+     },
+     "height": 0.8,
+     "starts": [
+      1200,
+      1400,
+      2000,
+      2200,
+      2400
+     ]
+    },
+    {
+     "loop": "外",
+     "circ": {
+      "A": 2223,
+      "B": 2248.1
+     },
+     "straight": {
+      "A": 658.7,
+      "B": 658.7
+     },
+     "height": 2.2,
+     "starts": [
+      1400,
+      1600,
+      1800,
+      2000,
+      3000,
+      3200
+     ]
+    },
+    {
+     "loop": "直線",
+     "circ": {},
+     "straight": {},
+     "height": null,
+     "starts": [
+      1000
+     ]
+    }
+   ],
+   "dirt": {
+    "circ": 1472.5,
+    "straight": 353.9,
+    "height": 0.6,
+    "starts": [
+     1000,
+     1200,
+     1700,
+     1800,
+     2500
+    ]
+   },
+   "source": "https://www.jra.go.jp/facilities/race/niigata/course/index.html"
+  },
+  "05": {
+   "name": "東京",
+   "slug": "tokyo",
+   "turf": [
+    {
+     "loop": "",
+     "circ": {
+      "A": 2083.1,
+      "B": 2101.9,
+      "C": 2120.8,
+      "D": 2139.6
+     },
+     "straight": {
+      "A": 525.9
+     },
+     "height": 2.7,
+     "starts": [
+      1400,
+      1600,
+      1800,
+      2000,
+      2300,
+      2400,
+      2500,
+      2600,
+      3400
+     ]
+    }
+   ],
+   "dirt": {
+    "circ": 1899,
+    "straight": 501.6,
+    "height": 2.5,
+    "starts": [
+     1200,
+     1300,
+     1400,
+     1600,
+     2100,
+     2400
+    ]
+   },
+   "source": "https://www.jra.go.jp/facilities/race/tokyo/course/index.html"
+  },
+  "06": {
+   "name": "中山",
+   "slug": "nakayama",
+   "turf": [
+    {
+     "loop": "内",
+     "circ": {
+      "A": 1667.1,
+      "B": 1686,
+      "C": 1704.8
+     },
+     "straight": {
+      "A": 310
+     },
+     "height": 5.3,
+     "starts": [
+      1800,
+      2000,
+      2500,
+      3200,
+      3600
+     ]
+    },
+    {
+     "loop": "外",
+     "circ": {
+      "A": 1839.7,
+      "B": 1858.5,
+      "C": 1877.3
+     },
+     "straight": {
+      "A": 310
+     },
+     "height": 5.3,
+     "starts": [
+      1200,
+      1600,
+      2200,
+      2600,
+      3200,
+      4000
+     ]
+    }
+   ],
+   "dirt": {
+    "circ": 1493,
+    "straight": 308,
+    "height": 4.5,
+    "starts": [
+     1000,
+     1200,
+     1700,
+     1800,
+     2400,
+     2500
+    ]
+   },
+   "source": "https://www.jra.go.jp/facilities/race/nakayama/course/index.html"
+  },
+  "07": {
+   "name": "中京",
+   "slug": "chukyo",
+   "turf": [
+    {
+     "loop": "",
+     "circ": {
+      "A": 1705.9,
+      "B": 1724.8
+     },
+     "straight": {
+      "A": 412.5
+     },
+     "height": 3.5,
+     "starts": [
+      1200,
+      1300,
+      1400,
+      1600,
+      2000,
+      2200,
+      3000
+     ]
+    }
+   ],
+   "dirt": {
+    "circ": 1530,
+    "straight": 410.7,
+    "height": 3.4,
+    "starts": [
+     1200,
+     1400,
+     1800,
+     1900,
+     2500
+    ]
+   },
+   "source": "https://www.jra.go.jp/facilities/race/chukyo/course/index.html"
+  },
+  "08": {
+   "name": "京都",
+   "slug": "kyoto",
+   "turf": [
+    {
+     "loop": "内",
+     "circ": {
+      "A": 1782.8,
+      "B": 1802.2,
+      "C": 1821.1,
+      "D": 1839.9
+     },
+     "straight": {
+      "A": 328.4,
+      "B": 323.4,
+      "C": 323.4,
+      "D": 323.4
+     },
+     "height": 3.1,
+     "starts": [
+      1100,
+      1200,
+      1400,
+      1600,
+      2000
+     ]
+    },
+    {
+     "loop": "外",
+     "circ": {
+      "A": 1894.3,
+      "B": 1913.6,
+      "C": 1932.4,
+      "D": 1951.3
+     },
+     "straight": {
+      "A": 403.7,
+      "B": 398.7,
+      "C": 398.7,
+      "D": 398.7
+     },
+     "height": 4.3,
+     "starts": [
+      1400,
+      1600,
+      1800,
+      2000,
+      2200,
+      2400,
+      3000,
+      3200
+     ]
+    }
+   ],
+   "dirt": {
+    "circ": 1607.6,
+    "straight": 329.1,
+    "height": 3.0,
+    "starts": [
+     1000,
+     1100,
+     1200,
+     1400,
+     1800,
+     1900,
+     2600
+    ]
+   },
+   "source": "https://www.jra.go.jp/facilities/race/kyoto/course/index.html"
+  },
+  "09": {
+   "name": "阪神",
+   "slug": "hanshin",
+   "turf": [
+    {
+     "loop": "内",
+     "circ": {
+      "A": 1689,
+      "B": 1713.2
+     },
+     "straight": {
+      "A": 356.5,
+      "B": 359.1
+     },
+     "height": 1.9,
+     "starts": [
+      1200,
+      1400,
+      2000,
+      2200,
+      3000,
+      3200
+     ]
+    },
+    {
+     "loop": "外",
+     "circ": {
+      "A": 2089,
+      "B": 2113.2
+     },
+     "straight": {
+      "A": 473.6,
+      "B": 476.3
+     },
+     "height": 2.4,
+     "starts": [
+      1400,
+      1600,
+      1800,
+      2400,
+      2600,
+      3200
+     ]
+    }
+   ],
+   "dirt": {
+    "circ": 1517.6,
+    "straight": 352.7,
+    "height": 1.6,
+    "starts": [
+     1200,
+     1400,
+     1800,
+     2000,
+     2600
+    ]
+   },
+   "source": "https://www.jra.go.jp/facilities/race/hanshin/course/index.html"
+  },
+  "10": {
+   "name": "小倉",
+   "slug": "kokura",
+   "turf": [
+    {
+     "loop": "",
+     "circ": {
+      "A": 1615.1,
+      "B": 1633.9,
+      "C": 1652.8
+     },
+     "straight": {
+      "A": 293
+     },
+     "height": 3,
+     "starts": [
+      1000,
+      1200,
+      1700,
+      1800,
+      2000,
+      2600
+     ]
+    }
+   ],
+   "dirt": {
+    "circ": 1445.4,
+    "straight": 291.3,
+    "height": 2.9,
+    "starts": [
+     1000,
+     1700,
+     2400
+    ]
+   },
+   "source": "https://www.jra.go.jp/facilities/race/kokura/course/index.html"
+  }
+ }
+}

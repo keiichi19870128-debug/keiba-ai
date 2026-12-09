@@ -1,0 +1,155 @@
+{
+ "条件": {
+  "合成": "距離 1200/1600/1800/2000/2400/3200m × 各 N レース, 18 頭, コーナー位置の推定誤差 sd 30m を模擬",
+  "M0": "前回の方式",
+  "M6": "本製品の方式"
+ },
+ "合成（平均）": {
+  "M0": {
+   "med": 3.2,
+   "p95": 14.14,
+   "max": 31.78,
+   "start_med": 11.05,
+   "start_p95": 24.5,
+   "rest_med": 2.84,
+   "rest_p95": 9.41,
+   "order": 94.77
+  },
+  "M6": {
+   "med": 2.73,
+   "p95": 9.93,
+   "max": 18.0,
+   "start_med": 4.38,
+   "start_p95": 13.65,
+   "rest_med": 2.62,
+   "rest_p95": 9.0,
+   "order": 94.72
+  }
+ },
+ "実データ": {
+  "ジャパンC 2026（東京芝2400）": {
+   "コーナー位置のずれ +0m": {
+    "M0": {
+     "err_m_med": 3.03,
+     "err_m_p95": 13.15,
+     "err_m_max": 24.5,
+     "first_pole_med": 7.12,
+     "order_at_poles": 99.3,
+     "poles": 12,
+     "horses": 18
+    },
+    "M6": {
+     "err_m_med": 2.42,
+     "err_m_p95": 7.61,
+     "err_m_max": 12.0,
+     "first_pole_med": 2.99,
+     "order_at_poles": 99.1,
+     "poles": 12,
+     "horses": 18
+    }
+   },
+   "コーナー位置のずれ -40m": {
+    "M0": {
+     "err_m_med": 2.31,
+     "err_m_p95": 13.15,
+     "err_m_max": 24.5,
+     "first_pole_med": 6.84,
+     "order_at_poles": 99.3,
+     "poles": 12,
+     "horses": 18
+    },
+    "M6": {
+     "err_m_med": 1.91,
+     "err_m_p95": 6.98,
+     "err_m_max": 11.8,
+     "first_pole_med": 3.08,
+     "order_at_poles": 99.1,
+     "poles": 12,
+     "horses": 18
+    }
+   },
+   "コーナー位置のずれ +40m": {
+    "M0": {
+     "err_m_med": 2.13,
+     "err_m_p95": 11.58,
+     "err_m_max": 24.5,
+     "first_pole_med": 0.65,
+     "order_at_poles": 99.0,
+     "poles": 12,
+     "horses": 18
+    },
+    "M6": {
+     "err_m_med": 2.09,
+     "err_m_p95": 6.96,
+     "err_m_max": 17.1,
+     "first_pole_med": 1.23,
+     "order_at_poles": 98.8,
+     "poles": 12,
+     "horses": 18
+    }
+   }
+  },
+  "チャンピオンズC 2026（中京ダ1800）": {
+   "コーナー位置のずれ +0m": {
+    "M0": {
+     "err_m_med": 0.96,
+     "err_m_p95": 4.28,
+     "err_m_max": 7.2,
+     "first_pole_med": 1.21,
+     "order_at_poles": 98.6,
+     "poles": 9,
+     "horses": 16
+    },
+    "M6": {
+     "err_m_med": 1.42,
+     "err_m_p95": 5.3,
+     "err_m_max": 8.1,
+     "first_pole_med": 2.29,
+     "order_at_poles": 98.7,
+     "poles": 9,
+     "horses": 16
+    }
+   },
+   "コーナー位置のずれ -40m": {
+    "M0": {
+     "err_m_med": 0.96,
+     "err_m_p95": 6.82,
+     "err_m_max": 15.3,
+     "first_pole_med": 2.56,
+     "order_at_poles": 98.2,
+     "poles": 9,
+     "horses": 16
+    },
+    "M6": {
+     "err_m_med": 1.24,
+     "err_m_p95": 4.07,
+     "err_m_max": 7.8,
+     "first_pole_med": 2.01,
+     "order_at_poles": 98.6,
+     "poles": 9,
+     "horses": 16
+    }
+   },
+   "コーナー位置のずれ +40m": {
+    "M0": {
+     "err_m_med": 1.12,
+     "err_m_p95": 4.05,
+     "err_m_max": 8.1,
+     "first_pole_med": 0.66,
+     "order_at_poles": 98.2,
+     "poles": 9,
+     "horses": 16
+    },
+    "M6": {
+     "err_m_med": 1.55,
+     "err_m_p95": 5.35,
+     "err_m_max": 9.0,
+     "first_pole_med": 1.88,
+     "order_at_poles": 98.2,
+     "poles": 9,
+     "horses": 16
+    }
+   }
+  }
+ }
+}
