@@ -35,6 +35,7 @@ class CourseInfo:
     corner_togo: dict         # {コーナー番号: ゴールまでの残り距離（推定）}
     straight_course: bool = False
     letter: str = ""                 # 芝のコース区分（A〜D）
+    first_loop: str = ""             # 内→外 / 外→内 のとき、スタートからの回り
 
     def describe(self) -> str:
         s = f"{self.venue}{'芝' if self.surface == '芝' else 'ダート'}"
@@ -45,7 +46,8 @@ class CourseInfo:
         return s
 
 
-def course_info(jyo_cd: str, surface: str, distance: int, course_kubun: str = "", loop_hint: str = "") -> CourseInfo | None:
+def course_info(jyo_cd: str, surface: str, distance: int, course_kubun: str = "", loop_hint: str = "",
+                first_loop: str = "") -> CourseInfo | None:
     c = _db().get(jyo_cd)
     if c is None:
         return None
@@ -67,7 +69,7 @@ def course_info(jyo_cd: str, surface: str, distance: int, course_kubun: str = ""
         straight = lay["straight"].get(letter) or next(iter(lay["straight"].values()), None)
         height, starts, loop = lay["height"], lay["starts"], lay["loop"]
     info = CourseInfo(jyo_cd, c["name"], surface, loop, circ, straight, height, starts, c["source"], {}, loop == "直線",
-                      letter if surface != "ダ" else "")
+                      letter if surface != "ダ" else "", first_loop if surface != "ダ" and first_loop != loop else "")
     if circ and straight and not info.straight_course:
         lc = max(50.0, (circ - 2 * straight) / 2)  # カーブ 1 つ分（推定）
         togo = {4: straight + 0.25 * lc, 3: straight + 0.75 * lc,

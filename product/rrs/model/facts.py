@@ -94,7 +94,8 @@ def corner_from_groups(groups, gaps, togo, corner):
 def from_records(ra: RaceRecord, ses: list[RunnerRecord]) -> RaceFacts:
     td = track_detail(ra.track_cd)
     surface = ra.surface or "芝"
-    ci = course_info(ra.jyo_cd, surface, ra.distance, ra.course_kubun, "直線" if td["name"] == "直線" else td["loop"])
+    ci = course_info(ra.jyo_cd, surface, ra.distance, ra.course_kubun, "直線" if td["name"] == "直線" else td["loop"],
+                     td.get("first_loop", ""))
     horses = []
     ses = sorted(ses, key=lambda s: (s.finish_pos or 99, s.umaban))
     cum = 0.0

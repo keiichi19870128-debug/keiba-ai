@@ -68,9 +68,14 @@ def track_detail(track_cd: str) -> dict:
              17: "右", 18: "右外", 19: "右内→外", 20: "右外→内", 21: "右内2周", 22: "右外2周",
              23: "左", 24: "右", 25: "左内", 26: "右外", 27: "左", 28: "右", 29: "直線"}
     n = names.get(c, "")
-    loop = "外" if (n.endswith("外") or "外→" in n or n.endswith("外2周")) and "内→外" not in n else ("内" if "内" in n else "")
+    # loop: ゴールする周回の回り（最後の直線）。first_loop: スタートしてからの回り（「外→内」なら外）。
+    if "→" in n:
+        first_loop, loop = n[1], n[-1]
+    else:
+        loop = "外" if "外" in n else ("内" if "内" in n else "")
+        first_loop = loop
     return {"name": n, "direction": "左" if n.startswith("左") else "右" if n.startswith("右") else "直線" if n == "直線" else "",
-            "loop": loop}
+            "loop": loop, "first_loop": first_loop}
 
 
 def _f(b: bytes, pos: int, ln: int) -> str:

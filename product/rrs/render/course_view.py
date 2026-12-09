@@ -13,7 +13,7 @@ import math
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 
 from ..course.geometry import course_map
 from .renderer import CREDIT, Renderer, font, sprite, text
@@ -39,8 +39,19 @@ class CourseRenderer(Renderer):
         self.cm = course_map(f.course.jyo_cd)
         letter = getattr(f.course, "letter", "") or "A"
         self.letter = letter
-        self.line = self.cm.line(f.surface, letter)
-        self.track_w = self.cm.width(f.surface, letter)
+        loop = getattr(f.course, "loop", "") or ""
+        self.loop = loop if (loop in self.cm.turf or loop == "直線") else ""
+        self.straight = self.loop == "直線"
+        self.first_loop = getattr(f.course, "first_loop", "") or ""
+        # 走路（スタート → ゴール → ゴール後）。距離→座標の変換はこの線で行う。
+        self.line = self.cm.race_path(f.surface, letter, self.loop, f.distance, self.first_loop)
+        # レースの回り（閉じた線。柵・仮柵の描画用）
+        self.loop_line = self.cm.line(f.surface, letter, "" if self.straight else self.loop)
+        self.loop_nm = self.cm.loop_name("外" if self.straight else self.loop)
+        self.track_w = self.cm.width(f.surface, letter, self.loop)
+        g = self.line.at_togo(0.0)
+        edge = np.min(np.hypot(*(np.concatenate([e.xy for e in self.cm.outer_edges.values()]) - g).T))
+        self.stand_off = max(self.track_w + 14.0, float(edge) + 14.0)   # スタンドはいちばん外の柵の外側
         self.t0 = -INTRO
         self.n = len(self.nums)
         k = self.k
@@ -58,9 +69,12 @@ class CourseRenderer(Renderer):
             hl = u in self.hl
             self.sp_c[i] = sprite(u, self.waku[i], self.r_icon * (1.15 if hl else 1.0), highlight=hl, dim=dim_any and not hl)
         self._precompute()
+        self._geo = self._course_geometry()
         self._mini = None
         self._mini_pos, self._mini_hold = -1, 0
-        self._last_scr = np.zeros((0, 2))
+        self._plan = None              # 全体図の位置（並列書き出し用に事前に決める）
+        self._hud_static = None
+        self._build_minimap()
 
     # ------------------------------------------------------------ 座標
     def _w2v(self, xy):
@@ -70,10 +84,10 @@ class CourseRenderer(Renderer):
             return np.stack([-xy[..., 1], xy[..., 0]], -1)
         return xy
 
-    def _to_screen(self, xy, cam):
+    def _to_screen(self, xy, cam, view=None):
         cx, cy, z = cam
         v = self._w2v(xy)
-        vx0, vy0, vx1, vy1 = self.view
+        vx0, vy0, vx1, vy1 = self.view if view is None else view
         sx = (v[..., 0] - cx) * z + (vx0 + vx1) / 2
         sy = (vy0 + vy1) / 2 - (v[..., 1] - cy) * z
         return np.stack([sx, sy], -1)
@@ -111,6 +125,8 @@ class CourseRenderer(Renderer):
         cy = gaussian_filter1d(cy, sig, mode="nearest")
         # 冒頭: コース全体 → スタート地点へ寄る
         blo, bhi = self.cm.bounds()
+        blo = np.minimum(blo, self.line.xy.min(0) - 30)
+        bhi = np.maximum(bhi, self.line.xy.max(0) + 30)
         corners = self._w2v(np.array([[blo[0], blo[1]], [bhi[0], bhi[1]], [blo[0], bhi[1]], [bhi[0], blo[1]]]))
         olo, ohi = corners.min(0), corners.max(0)
         zo = min(Wv * 0.92 / (ohi[0] - olo[0]), Hv * 0.92 / (ohi[1] - olo[1]))
@@ -129,7 +145,6 @@ class CourseRenderer(Renderer):
             ok = cnt <= np.floor(avail0 / lwi + 1e-6)
             need = np.where(ok, zi, need)
         # need は「条件を満たす最小の z」: 大きい方から順に調べて上書きした結果
-        from scipy.ndimage import maximum_filter1d
         env = gaussian_filter1d(maximum_filter1d(np.log(need), int(1.5 / DT)), 0.5 / DT, mode="nearest")
         lz = np.maximum(lz, np.maximum(env, np.log(need)))
         lz = gaussian_filter1d(lz, 0.25 / DT, mode="nearest")
@@ -139,12 +154,60 @@ class CourseRenderer(Renderer):
         lz = np.where(ts < 0, np.log(zo) * (1 - u) + lz[i0] * u, lz)
         cx = np.where(ts < 0, oc[0] * (1 - u) + cx0 * u, cx)
         cy = np.where(ts < 0, oc[1] * (1 - u) + cy0 * u, cy)
-        self.cam = np.stack([cx, cy, np.exp(lz)], 1)
         # 2) 横の配置（表示用）: 各馬は内柵へ寄ろうとし、画面上で円が重なる組は横へ押し広げる。
         #    前後（走った距離）は推定値のまま動かさない。横の並び順は保ち、柵の内側に収める。
+        #    コース幅に収まりきらず円が重なる時間があれば、その前後だけ拡大率を上げてやり直す（最大 3 回）。
+        lat, L = self._lateral(lz, D, ts, w, n, T)
+        lz0 = lz.copy()
+        live = (ts > 0) & (ts <= self.rec.end_time)
+        parked = D >= f.distance + 79.0                               # ゴール後に止まった馬（重なりは数えない）
+        for _ in range(3):
+            ds = D[:, :, None] - D[:, None, :]
+            dl = lat[:, :, None] - lat[:, None, :]
+            dist = np.hypot(ds, dl)
+            dist[:, np.arange(n), np.arange(n)] = 1e9
+            dist[parked[:, :, None] & parked[:, None, :]] = 1e9
+            ratio = dist.min(axis=(1, 2)) / L
+            bad = live & (ratio < 0.97)
+            if not bad.any():
+                break
+            boost = np.where(bad, np.log(0.99 / np.maximum(ratio, 0.3)), 0.0)
+            boost = gaussian_filter1d(maximum_filter1d(boost, int(1.0 / DT)), 0.3 / DT, mode="nearest")
+            lz = np.where(live, lz + boost, lz)
+            # ただし馬群全体が画面に入る拡大率を超えない（画面外に出すより、わずかな重なりを許す）
+            Vf = self._w2v(self.line.at_togo(f.distance - D, lat))
+            span = Vf.max(1) - Vf.min(1)
+            zfit = np.minimum(Wv / (span[:, 0] + 2.8 * self.r_icon / np.exp(lz)),
+                              Hv / (span[:, 1] + 2.8 * self.r_icon / np.exp(lz)))
+            zfit = gaussian_filter1d(np.log(np.maximum(zfit, 1e-3)), 0.3 / DT, mode="nearest")
+            lz = np.maximum(lz0, np.minimum(lz, zfit))
+            lat, L = self._lateral(lz, D, ts, w, n, T)
+        # 3) 拡大している間も馬群全体が画面に入るよう、カメラの中心を馬群の範囲に寄せる
+        Vf = self._w2v(self.line.at_togo(f.distance - D, lat))      # 各馬の位置（回転後）[T, n, 2]
+        lof, hif = Vf.min(1), Vf.max(1)
+        zf = np.exp(lz)
+        mrg = self.r_icon * 1.4 / zf
+        cs = []
+        for ax, c, half in ((0, cx, Wv / 2 / zf - mrg), (1, cy, Hv / 2 / zf - mrg)):
+            lo_c, hi_c = hif[:, ax] - half, lof[:, ax] + half
+            fits = lo_c <= hi_c
+            c2 = np.where(fits, np.clip(c, lo_c, hi_c), (lof[:, ax] + hif[:, ax]) / 2)
+            c2 = gaussian_filter1d(c2, 0.3 / DT, mode="nearest")
+            c2 = np.where(fits, np.clip(c2, lo_c, hi_c), c2)
+            c2 = gaussian_filter1d(c2, 0.08 / DT, mode="nearest")
+            cs.append(np.where(ts >= 0, c2, c))
+        cx, cy = cs
+        cx = np.where(ts < 0, oc[0] * (1 - u) + cx[i0] * u, cx)
+        cy = np.where(ts < 0, oc[1] * (1 - u) + cy[i0] * u, cy)
+        self.cam = np.stack([cx, cy, np.exp(lz)], 1)
+        self.lat = lat
+
+    def _lateral(self, lz, D, ts, w, n, T):
         zc = np.exp(lz)
         L = self.icon_px * 1.12 / zc                                  # 円が重ならない中心間の距離（m）
         gate_rank = np.argsort(np.argsort(self.nums))                # 馬番順（1 番が内）
+        if self.straight:                                            # 直線コースは外（スタンド側）の柵へ寄る
+            gate_rank = n - 1 - gate_rank
         lat = np.zeros((T, n))
         y = None
         pull = 2.0 * DT                                              # 内へ寄る速さ（m/刻み）
@@ -170,9 +233,20 @@ class CourseRenderer(Renderer):
                     break
                 y = y + 0.5 * np.sum(sg * ov, axis=1) * 0.9
                 y = np.clip(y, lo_y, hi_y)
+            else:
+                # 押し広げで解けなかったとき（柵際で詰まったとき）: 内から順に、重なる相手の外側へずらす
+                order = np.lexsort((gate_rank, y))
+                for idx in range(1, n):
+                    i = order[idx]
+                    prev = order[:idx]
+                    y[i] = max(y[i], float(np.max(y[prev] + needm[i, prev])))
+                y = np.minimum(y, hi_y)
             lat[q] = y
-        self.lat = gaussian_filter1d(lat, 0.12 / DT, axis=0, mode="nearest")
-        self.lat[ts <= 0] = lat[ts <= 0]
+        if self.straight:
+            lat = w - lat
+        sm = gaussian_filter1d(lat, 0.12 / DT, axis=0, mode="nearest")
+        sm[ts <= 0] = lat[ts <= 0]
+        return sm, L
 
     def _interp(self, arr, t):
         q = (t - self.t0) / DT
@@ -181,30 +255,65 @@ class CourseRenderer(Renderer):
         return arr[i] * (1 - a) + arr[i + 1] * a
 
     # ------------------------------------------------------------ 描画
-    def _draw_course(self, cam, img):
-        cm, z = self.cm, cam[2]
+    def _course_geometry(self):
+        """描画に使う線（毎フレーム同じなので最初に 1 回だけ作る）。"""
+        cm, f = self.cm, self.f
+        g = {}
+        g["inner"] = {nm: cm.turf[nm]["A"].offset(-1.5).xy for nm in cm.loops}
+        g["outer"] = {nm: cm.outer_edges[nm].xy for nm in cm.loops}
+        g["closed"] = None
+        if f.surface != "ダ" and not self.straight and self.letter != "A":      # 仮柵で閉じている内側
+            g["closed"] = self.loop_line.offset(-0.3).xy
+        dl = cm.dirt_line
+        g["dirt"] = (dl.offset(cm.dirt_width).xy, dl.offset(-0.5).xy)
+        path, info, w = self.line, self.line.info, self.track_w
+        ext = None
+        if info.get("kind") == "pocket":
+            ext = (0.0, f.distance - info["join_togo"] + 4.0)
+        elif info.get("kind") == "straight":
+            ext = (0.0, path.length)
+        g["ext"] = None if ext is None else path.band(-0.6, w + 1.0, ext[0], ext[1])
+        rails = []
+        if self.straight:
+            rails = [(path.offset(-0.6).xy, False), (path.offset(w + 1.0).xy, False)]
+        elif f.surface != "ダ":
+            rails = [(cm.outer_edges[self.loop_nm].xy, True), (self.loop_line.offset(-0.6).xy, True)]
+        else:
+            rails = [(g["dirt"][1], True), (g["dirt"][0], True)]
+        if ext is not None and not self.straight:
+            ss = np.arange(ext[0], ext[1], 1.0)
+            for lat in (-0.6, w + 1.0):
+                rails.append((path.at_togo(f.distance - ss, lat * np.ones_like(ss)), False))
+        g["rails"] = rails
+        return g
+
+    def _draw_course(self, cam, img, rails=True, infield_a=230, view=None):
+        """コース図（cv2 で塗る）。芝の各回り → ダート → ポケット・直線コース → 柵。"""
+        cm, z, f, g = self.cm, cam[2], self.f, self._geo
         S = 16  # cv2 の小数点以下（shift=4）
 
         def poly(xy):
-            return (self._to_screen(xy, cam) * S).astype(np.int32)
+            return (self._to_screen(xy, cam, view) * S).astype(np.int32)
 
-        base = cm.turf_lines["A"]
-        cv2.fillPoly(img, [poly(cm.outer_edge.xy)], TURF + (255,), cv2.LINE_AA, 4)
-        if self.f.surface != "ダ" and self.line is not base:
-            cv2.fillPoly(img, [poly(self.line.offset(-0.3).xy)], TURF_CLOSED + (255,), cv2.LINE_AA, 4)
-        cv2.fillPoly(img, [poly(base.offset(-1.5).xy)], INFIELD + (230,), cv2.LINE_AA, 4)
-        dl = cm.dirt_line
-        cv2.fillPoly(img, [poly(dl.offset(cm.dirt_width).xy)], DIRT + (255,), cv2.LINE_AA, 4)
-        cv2.fillPoly(img, [poly(dl.offset(-0.5).xy)], INFIELD + (230,), cv2.LINE_AA, 4)
-        th = max(1, int(round(min(4.0, 0.35 * z))))
-        race = self.line
-        for ln in (cm.outer_edge, race.offset(-0.6) if self.f.surface != "ダ" else dl.offset(-0.5),
-                   dl.offset(cm.dirt_width) if self.f.surface == "ダ" else None):
-            if ln is not None:
-                cv2.polylines(img, [poly(ln.xy)], True, RAIL + (255,), th, cv2.LINE_AA, 4)
+        def fill(contours, col):
+            cv2.fillPoly(img, [poly(c) for c in contours], col, cv2.LINE_AA, 4)
+
+        for nm in cm.loops:                                         # 内側（内馬場）
+            fill([g["inner"][nm]], INFIELD + (infield_a,))
+        for nm in cm.loops:                                         # 芝の帯
+            fill([g["outer"][nm], g["inner"][nm]], TURF + (255,))
+        if g["closed"] is not None:
+            fill([g["closed"], g["inner"][self.loop_nm]], TURF_CLOSED + (255,))
+        fill(list(g["dirt"]), DIRT + (255,))
+        if g["ext"] is not None:
+            fill([g["ext"]], (DIRT if f.surface == "ダ" else TURF) + (255,))
+        if rails:
+            th = max(1, int(round(min(4.0, 0.35 * z))))
+            for xy, closed in g["rails"]:
+                cv2.polylines(img, [poly(xy)], closed, RAIL + (255,), th, cv2.LINE_AA, 4)
         return img
 
-    def _course_marks(self, dr, cam):
+    def _course_marks(self, dr, cam, D):
         """ゴール・スタート・ハロン棒・スタンド（模式）。"""
         k, f, race, z = self.k, self.f, self.line, cam[2]
         w = self.track_w
@@ -217,14 +326,15 @@ class CourseRenderer(Renderer):
 
         # スタンド（正面直線の外側。模式）
         g_s = race.goal_s
-        st = race.band(w + 14, w + 60, g_s - 330, g_s + 70)
+        so = self.stand_off
+        st = race.band(so, so + 46, g_s - 330, g_s + 70)
         pts = self._to_screen(st, cam)
         dr.polygon([tuple(p) for p in pts], fill=(70, 74, 80, 220))
-        c = self._to_screen(race.at_togo(150, w + 37), cam)
+        c = self._to_screen(race.at_togo(150, so + 23), cam)
         text(dr, tuple(c), "スタンド", 22 * k, (230, 230, 230, 230), anchor="mm", bold=False)
         # ハロン棒（残り距離）
-        lead_t = f.distance - float(self._D_now.max())
-        last_t = f.distance - float(self._D_now.min())
+        lead_t = f.distance - float(D.max())
+        last_t = f.distance - float(D.min())
         for togo in range(200, int(f.distance), 200):
             if not (lead_t - 700 <= togo <= last_t + 150):   # 周回で同じ場所に重なる棒は、今走っている周回のものだけ
                 continue
@@ -244,70 +354,90 @@ class CourseRenderer(Renderer):
         p = self._to_screen(race.at_togo(f.distance, -7.0), cam)
         text(dr, tuple(p), "スタート", 22 * k, (255, 255, 255, 240), anchor="mm")
 
-    def _minimap(self, im, P, t):
-        k, cm = self.k, self.cm
+    def _mini_boxes(self):
+        k = self.k
         vx0, vy0, vx1, vy1 = self.view
         mw, mh = (380 * k, 300 * k) if self.portrait else (430 * k, 230 * k)
         m = 16 * k
-        boxes = [(vx1 - m - mw, vy1 - m - mh), (vx1 - m - mw, vy0 + m), (vx0 + m, vy1 - m - mh), (vx0 + m, vy0 + m)]
-        scr = self._last_scr
+        return mw, mh, [(vx1 - m - mw, vy1 - m - mh), (vx1 - m - mw, vy0 + m), (vx0 + m, vy1 - m - mh), (vx0 + m, vy0 + m)]
+
+    def _mini_choose(self, scr, pos, hold):
+        """全体図を置く隅（馬と重ならない隅）。6 フレーム続いたら移動（ちらつき防止）。"""
+        k = self.k
+        mw, mh, boxes = self._mini_boxes()
         cost = []
         for j, (bx, by) in enumerate(boxes):
             inside = np.sum((scr[:, 0] > bx - 40 * k) & (scr[:, 0] < bx + mw + 40 * k) & (scr[:, 1] > by - 40 * k) & (scr[:, 1] < by + mh + 40 * k))
-            cost.append(inside * 10 + j * 0.5 - (3 if j == self._mini_pos else 0))
+            cost.append(inside * 10 + j * 0.5 - (3 if j == pos else 0))
         j = int(np.argmin(cost))
-        if j != self._mini_pos:
-            self._mini_hold += 1
-            if self._mini_hold >= 6 or self._mini_pos < 0:     # 6 フレーム続いたら移動（ちらつき防止）
-                self._mini_pos, self._mini_hold = j, 0
+        if j != pos:
+            hold += 1
+            if hold >= 6 or pos < 0:
+                pos, hold = j, 0
         else:
-            self._mini_hold = 0
-        bx, by = boxes[max(0, self._mini_pos)]
-        box = (bx, by, bx + mw, by + mh)
-        bw, bh = box[2] - box[0], box[3] - box[1]
-        if self._mini is None:
-            lo, hi = cm.bounds(10)
-            cn = self._w2v(np.array([[lo[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]], [hi[0], lo[1]]]))
-            vlo, vhi = cn.min(0), cn.max(0)
-            zz = min((bw - 16 * k) / (vhi[0] - vlo[0]), (bh - 16 * k) / (vhi[1] - vlo[1]))
-            self._mini_cam = ((vlo[0] + vhi[0]) / 2, (vlo[1] + vhi[1]) / 2, zz)
-            arr = np.zeros((int(bh), int(bw), 4), np.uint8)
-            arr[...] = (12, 18, 14, 170)
-            saved = self.view
-            self.view = (0, 0, bw, bh)
-            S = 16
-            cam = self._mini_cam
+            hold = 0
+        return pos, hold
 
-            def poly(xy):
-                return (self._to_screen(xy, cam) * S).astype(np.int32)
-            cv2.fillPoly(arr, [poly(cm.outer_edge.xy)], TURF + (255,), cv2.LINE_AA, 4)
-            cv2.fillPoly(arr, [poly(cm.turf_lines["A"].offset(-1.5).xy)], INFIELD + (255,), cv2.LINE_AA, 4)
-            cv2.fillPoly(arr, [poly(cm.dirt_line.offset(cm.dirt_width).xy)], DIRT + (255,), cv2.LINE_AA, 4)
-            cv2.fillPoly(arr, [poly(cm.dirt_line.offset(-0.5).xy)], INFIELD + (255,), cv2.LINE_AA, 4)
-            mi = Image.fromarray(arr, "RGBA")
-            d = ImageDraw.Draw(mi)
-            for togo, lab, col in ((self.f.distance, "S", (255, 255, 255, 255)), (0, "G", (255, 90, 90, 255))):
-                p = self._to_screen(self.line.at_togo(togo, self.track_w + 14), cam)
-                d.ellipse((p[0] - 11 * k, p[1] - 11 * k, p[0] + 11 * k, p[1] + 11 * k), fill=(0, 0, 0, 200), outline=col, width=2)
-                d.text(tuple(p), lab, font=font(int(14 * k)), fill=col, anchor="mm")
-            self.view = saved
-            self._mini = mi
+    def _screen_pos(self, t):
+        cam = tuple(self._interp(self.cam, t))
+        D = self._interp(self.D, t)
+        lat = self._interp(self.lat, t)
+        P = self.line.at_togo(self.f.distance - D, lat)
+        return cam, D, P, self._to_screen(P, cam)
+
+    def plan(self, times):
+        """書き出す全フレームの全体図の位置を先に決める（フレームを並列に描いても結果が同じになる）。"""
+        pos, hold, plan = -1, 0, {}
+        for t in times:
+            pos, hold = self._mini_choose(self._screen_pos(t)[3], pos, hold)
+            plan[round(t * 1000)] = pos
+        self._plan = plan
+
+    def _build_minimap(self):
+        k, cm = self.k, self.cm
+        mw, mh, _ = self._mini_boxes()
+        lo, hi = cm.bounds(10)
+        lo = np.minimum(lo, self.line.xy.min(0) - 10)
+        hi = np.maximum(hi, self.line.xy.max(0) + 10)
+        cn = self._w2v(np.array([[lo[0], lo[1]], [hi[0], hi[1]], [lo[0], hi[1]], [hi[0], lo[1]]]))
+        vlo, vhi = cn.min(0), cn.max(0)
+        zz = min((mw - 16 * k) / (vhi[0] - vlo[0]), (mh - 16 * k) / (vhi[1] - vlo[1]))
+        self._mini_cam = cam = ((vlo[0] + vhi[0]) / 2, (vlo[1] + vhi[1]) / 2, zz)
+        arr = np.zeros((int(mh), int(mw), 4), np.uint8)
+        arr[...] = (12, 18, 14, 170)
+        view = (0, 0, mw, mh)
+        self._draw_course(cam, arr, rails=False, infield_a=255, view=view)
+        mi = Image.fromarray(arr, "RGBA")
+        d = ImageDraw.Draw(mi)
+        for togo, lab, col in ((self.f.distance, "S", (255, 255, 255, 255)), (0, "G", (255, 90, 90, 255))):
+            p = self._to_screen(self.line.at_togo(togo, self.track_w + 14), cam, view)
+            d.ellipse((p[0] - 11 * k, p[1] - 11 * k, p[0] + 11 * k, p[1] + 11 * k), fill=(0, 0, 0, 200), outline=col, width=2)
+            d.text(tuple(p), lab, font=font(int(14 * k)), fill=col, anchor="mm")
+        self._mini = mi
+
+    def _minimap(self, im, P, t, scr):
+        from .renderer import WAKU_RGB
+        k = self.k
+        mw, mh, boxes = self._mini_boxes()
+        key = round(t * 1000)
+        if self._plan is not None and key in self._plan:
+            pos = self._plan[key]
+        else:
+            self._mini_pos, self._mini_hold = self._mini_choose(scr, self._mini_pos, self._mini_hold)
+            pos = self._mini_pos
+        bx, by = boxes[max(0, pos)]
+        box = (bx, by, bx + mw, by + mh)
         im.alpha_composite(self._mini, (int(box[0]), int(box[1])))
         d = ImageDraw.Draw(im)
-        saved = self.view
-        self.view = (box[0], box[1], box[2], box[3])
-        pts = self._to_screen(P, self._mini_cam)
-        # 表示中の範囲（カメラ）
+        pts = self._to_screen(P, self._mini_cam, box)
         order = np.argsort(self._interp(self.D, t))
         for i in order:
             x, y = pts[i]
             u = self.nums[i]
             rr = (6 if u in self.hl else 4) * k
-            from .renderer import WAKU_RGB
             col = WAKU_RGB.get(self.waku[i], (200, 200, 200))
             d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=col + (255,),
                       outline=(255, 205, 60, 255) if u in self.hl else (0, 0, 0, 255), width=2 if u in self.hl else 1)
-        self.view = saved
         d.rounded_rectangle(box, radius=10 * k, outline=(255, 255, 255, 120), width=max(1, int(2 * k)))
         text(d, (box[0] + 10 * k, box[1] + 6 * k), "全体図", 18 * k, (230, 230, 230, 230), bold=False)
 
@@ -358,17 +488,12 @@ class CourseRenderer(Renderer):
 
     def frame(self, t: float) -> Image.Image:
         W, H, k, f = self.W, self.H, self.k, self.f
-        cam = tuple(self._interp(self.cam, t))
-        D = self._interp(self.D, t)
-        lat = self._interp(self.lat, t)
-        P = self.line.at_togo(f.distance - D, lat)                  # 各馬の地図座標
-        self._D_now = D
+        cam, D, P, scr = self._screen_pos(t)                        # P: 各馬の地図座標、scr: 画面座標
         arr = np.zeros((H, W, 4), np.uint8)
         self._draw_course(cam, arr)
         im = Image.fromarray(arr, "RGBA")
         dr = ImageDraw.Draw(im)
-        self._course_marks(dr, cam)
-        scr = self._to_screen(P, cam)
+        self._course_marks(dr, cam, D)
         # 公式記録の時点の輪（従来と同じ）
         rings = {}
         for te, u in self.ev_horse:
@@ -393,31 +518,61 @@ class CourseRenderer(Renderer):
             if self.o.show_names == "all" or (self.o.show_names == "highlight" and u in self.hl):
                 labels.append((i, x, y))
         self._labels_c(im, labels, scr)
-        self._last_scr = scr
         # 画面外の馬
         vx0, vy0, vx1, vy1 = self.view
         off = [self.nums[i] for i in range(self.n) if not (vx0 <= scr[i][0] <= vx1 and vy0 <= scr[i][1] <= vy1)]
         self._hud(im, t, D, off)
-        self._minimap(im, P, t)
+        self._minimap(im, P, t, scr)
         self.stats["frames"] += 1
         return im
 
-    def _hud(self, im, t, D, off):
+    def _make_static(self):
+        """上の帯（題名・条件）と下の帯（注記・出典）。"""
         k, f, W, H = self.k, self.f, self.W, self.H
-        dr = ImageDraw.Draw(im)
-        # 上の帯
+        canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        dr = ImageDraw.Draw(canvas)
         top = 300 * k if self.portrait else 150 * k
         dr.rectangle((0, 0, W, top), fill=(10, 16, 12, 200))
         title = self.o.title or f.title
         hs = 50 if self.portrait else 44
         text(dr, (40 * k, 30 * k), title, hs * k)
         c = f.course
-        dirn = {"左": "左回り", "右": "右回り"}.get(self.cm.direction, "")
+        dirn = "直線コース" if self.straight else {"左": "左回り", "右": "右回り"}.get(self.cm.direction, "")
         sub = f"{f.date.replace('-', '/')}  {c.describe() if c else f.venue} {f.distance}m"
-        if f.surface != "ダ":
+        if f.surface != "ダ" and not self.straight:
             sub += f"（{self.letter}コース）"
         sub += f"  {dirn}"
         text(dr, (40 * k, (30 + hs + 12) * k), sub, 26 * k, bold=False)
+        # 下の帯（注記・出典）
+        bot = H - (300 * k if self.portrait else 120 * k)
+        dr.rectangle((0, bot, W, H), fill=(10, 16, 12, 200))
+        if self.portrait:
+            lines = [NOTE_POS2[:NOTE_POS2.index("。") + 1], NOTE_POS2[NOTE_POS2.index("。") + 1:],
+                     NOTE_LANE[:NOTE_LANE.index("、") + 1], NOTE_LANE[NOTE_LANE.index("、") + 1:], NOTE_MAP]
+            for q, s in enumerate(lines):
+                text(dr, (40 * k, bot + 22 * k + q * 34 * k), s, 22 * k, (200, 225, 255, 255), bold=False)
+            text(dr, (40 * k, H - 50 * k), CREDIT, 21 * k, (235, 235, 235, 255), bold=False)
+        else:
+            text(dr, (40 * k, bot + 14 * k), NOTE_POS2, 20 * k, (200, 225, 255, 255), bold=False)
+            text(dr, (40 * k, bot + 42 * k), NOTE_LANE + NOTE_MAP, 20 * k, (200, 225, 255, 255), bold=False)
+            text(dr, (W - 40 * k, bot + 76 * k), CREDIT, 20 * k, (235, 235, 235, 255), anchor="ra", bold=False)
+        a = np.asarray(canvas)[..., 3]
+        full = np.where((a > 0).all(axis=1))[0]                  # 帯が横いっぱいに塗られた行
+        mid = H // 2
+        top_rows = full[full < mid]
+        bot_rows = full[full >= mid]
+        t0r, t1r = int(top_rows.min()), int(top_rows.max()) + 1
+        b0r, b1r = int(bot_rows.min()), int(bot_rows.max()) + 1
+        return ((t0r, t1r, canvas.crop((0, t0r, W, t1r))), (b0r, b1r, canvas.crop((0, b0r, W, b1r))))
+
+    def _hud(self, im, t, D, off):
+        k, f, W, H = self.k, self.f, self.W, self.H
+        dr = ImageDraw.Draw(im)
+        # 上の帯・下の帯の固定の文字（毎フレーム同じなので 1 回だけ描いて貼る）
+        if self._hud_static is None:
+            self._hud_static = self._make_static()
+        (t0r, t1r, top_img), (b0r, b1r, bot_img) = self._hud_static
+        im.paste(top_img, (0, t0r))
         lead = float(D.max())
         togo = max(0.0, f.distance - lead)
         if t < 0:
@@ -448,19 +603,7 @@ class CourseRenderer(Renderer):
             text(dr, (40 * k, y0 + q * 40 * k), f"{s.a_label}→{s.b_label}の間に {s.ahead}番が {s.behind}番の前へ", 26 * k, (255, 235, 150, 255))
         if msgs:
             text(dr, (40 * k, y0 + len(msgs) * 40 * k), "（公式の通過順・着順から。区間内のどの時点かは不明）", 18 * k, (255, 235, 150, 220), bold=False)
-        # 下の帯（注記・出典）
-        bot = H - (300 * k if self.portrait else 120 * k)
-        dr.rectangle((0, bot, W, H), fill=(10, 16, 12, 200))
-        if self.portrait:
-            lines = [NOTE_POS2[:NOTE_POS2.index("。") + 1], NOTE_POS2[NOTE_POS2.index("。") + 1:],
-                     NOTE_LANE[:NOTE_LANE.index("、") + 1], NOTE_LANE[NOTE_LANE.index("、") + 1:], NOTE_MAP]
-            for q, s in enumerate(lines):
-                text(dr, (40 * k, bot + 22 * k + q * 34 * k), s, 22 * k, (200, 225, 255, 255), bold=False)
-            text(dr, (40 * k, H - 50 * k), CREDIT, 21 * k, (235, 235, 235, 255), bold=False)
-        else:
-            text(dr, (40 * k, bot + 14 * k), NOTE_POS2, 20 * k, (200, 225, 255, 255), bold=False)
-            text(dr, (40 * k, bot + 42 * k), NOTE_LANE + NOTE_MAP, 20 * k, (200, 225, 255, 255), bold=False)
-            text(dr, (W - 40 * k, bot + 76 * k), CREDIT, 20 * k, (235, 235, 235, 255), anchor="ra", bold=False)
+        im.paste(bot_img, (0, b0r))
         if self.o.edition != "pro":
             text(dr, (W - 30 * k, (130 if self.portrait else 100) * k if not self.portrait else 30 * k), "無料版", 30 * k,
                  (255, 255, 255, 150), anchor="ra", bold=True)

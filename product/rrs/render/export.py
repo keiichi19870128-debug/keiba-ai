@@ -13,6 +13,8 @@ import os
 import shutil
 import subprocess
 import zipfile
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
@@ -30,6 +32,10 @@ FORMATS = {
     "png_zip": "透過 PNG 連番（zip）",
 }
 FREE_FORMATS = ("mp4", "webm")
+# 透過 WebM（VP9）の設定。従来（-deadline good -cpu-used 5 -b:v 4M）と同じ素材で比べ、色・透明度とも
+# SSIM が同等以上で、エンコードが約 3 倍速い設定（検証: product/REPORT_product.md「動画生成時間」）。
+WEBM_ARGS = ["-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "5M", "-deadline", "realtime", "-cpu-used", "4",
+             "-row-mt", "1", "-auto-alt-ref", "0"]
 
 
 def ffmpeg_path() -> str:
@@ -62,8 +68,15 @@ def _meta(title: str) -> list:
     return ["-map_metadata", "-1", "-metadata", f"title={title}", "-metadata", f"comment={CREDIT}"]
 
 
+def default_workers() -> int:
+    """フレームを並列に描くスレッド数（エンコーダにも CPU を残す）。"""
+    n = os.cpu_count() or 2
+    return max(1, min(4, n - 1)) if n > 2 else 1
+
+
 def render_files(r: Renderer, outdir: str | Path, formats=("mp4", "webm"), basename="race", bg=(24, 40, 30),
-                 t_from: float | None = None, t_to: float | None = None, progress=None, cancel=None) -> dict:
+                 t_from: float | None = None, t_to: float | None = None, progress=None, cancel=None,
+                 workers: int | None = None) -> dict:
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
     if r.o.edition != "pro":
@@ -77,8 +90,7 @@ def render_files(r: Renderer, outdir: str | Path, formats=("mp4", "webm"), basen
     base_rgb = [ff, "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-"]
     meta = _meta(r.o.title or r.f.title)
     spec = {
-        "webm": (base_rgba, ["-c:v", "libvpx-vp9", "-pix_fmt", "yuva420p", "-b:v", "4M", "-deadline", "good", "-cpu-used", "5",
-                             "-row-mt", "1", "-auto-alt-ref", "0"], f"{basename}_alpha.webm"),
+        "webm": (base_rgba, WEBM_ARGS, f"{basename}_alpha.webm"),
         "mov_prores": (base_rgba, ["-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", "-alpha_bits", "16",
                                    "-vendor", "apl0"], f"{basename}_alpha_prores4444.mov"),
         "mov_animation": (base_rgba, ["-c:v", "qtrle", "-pix_fmt", "argb"], f"{basename}_alpha_animation.mov"),
@@ -95,19 +107,39 @@ def render_files(r: Renderer, outdir: str | Path, formats=("mp4", "webm"), basen
     if png_dir:
         png_dir.mkdir(exist_ok=True)
     preview = None
+    times = [t_from + q / fps for q in range(n)]
+    if hasattr(r, "plan"):
+        r.plan(times)                     # 全体図の位置など、前のフレームに依存する部分を先に決める
+    workers = default_workers() if workers is None else max(1, int(workers))
+    need_bg = [f for f in procs if f in bgs]
+    bg_img = {f: Image.new("RGBA", (W, H), tuple(int(v) for v in bgs[f]) + (255,)) for f in need_bg}
+
+    def make(q):
+        """1 フレームを描き、各形式に渡すバイト列を作る（並列に実行される）。"""
+        im = r.frame(times[q])
+        arr = np.asarray(im)
+        out = {"rgba": arr.tobytes() if len(need_bg) < len(procs) else None}
+        for fmt in need_bg:                 # 背景色の上に重ねる（PIL の合成は C 実装で速い。誤差は最大 1 階調）
+            out[fmt] = Image.alpha_composite(bg_img[fmt], im).convert("RGB").tobytes()
+        return im, out
+
+    pool = ThreadPoolExecutor(max_workers=workers) if workers > 1 else None
     try:
+        pending = deque()
+        nxt = 0
         for q in range(n):
             if cancel and cancel():
                 raise InterruptedError("キャンセルしました")
-            t = t_from + q / fps
-            im = r.frame(t)
-            arr = np.asarray(im)
+            if pool is None:
+                im, out = make(q)
+            else:
+                while nxt < n and len(pending) < workers * 2:
+                    pending.append(pool.submit(make, nxt))
+                    nxt += 1
+                im, out = pending.popleft().result()
+            t = times[q]
             for fmt, p in procs.items():
-                if fmt in bgs:
-                    a = arr[..., 3:4].astype(np.float32) / 255
-                    p.stdin.write((arr[..., :3] * a + bgs[fmt] * (1 - a)).astype(np.uint8).tobytes())
-                else:
-                    p.stdin.write(arr.tobytes())
+                p.stdin.write(out[fmt] if fmt in bgs else out["rgba"])
             if png_dir:
                 im.save(png_dir / f"{q:05d}.png", compress_level=3)
             if preview is None and t >= (t_from + t_to) * 0.75:
@@ -117,6 +149,8 @@ def render_files(r: Renderer, outdir: str | Path, formats=("mp4", "webm"), basen
             if progress and q % 10 == 0:
                 progress(q / n)
     finally:
+        if pool is not None:
+            pool.shutdown(wait=True, cancel_futures=True)
         for p in procs.values():
             try:
                 p.stdin.close()

@@ -106,14 +106,29 @@ def notation(order, gaps_len):
     return out[:70]
 
 
+def track_code(venue: str, surface: str, dist: int, loop: str = "") -> str:
+    """トラックコード（コード表 2009）。回り（右/左）と内外は会場・距離から決める。"""
+    from ..course.geometry import SHAPES
+    right = SHAPES.get(venue, {}).get("direction") == "右"
+    if surface == "ダ":
+        return "24" if right else "23"
+    if loop == "直線" or (venue == "04" and dist == 1000):
+        return "10"
+    if not loop:
+        ci = course_info(venue, surface, dist)
+        loop = ci.loop if ci else ""
+    base = 17 if right else 11
+    return str(base + 1 if loop == "外" else base)
+
+
 def build_bytes(dist, venue, surface, kubun, leader_laps, horses, corners, title="合成", date="20261129",
-                race_num=11, grade="A", names=None):
+                race_num=11, grade="A", names=None, track_cd=None):
     """horses: [(umaban, finish_pos, finish_time, l3f, margin_code)] → (RA bytes, [SE bytes])"""
     y, md = date[:4], date[4:]
     common = dict(data_kubun="7", year=y, monthday=md, jyo_cd=venue, kaiji="05", nichiji="08", race_num=f"{race_num:02d}")
     n = len(horses)
     ra = R.build_ra(record_spec="RA", hondai=title, grade_cd=grade, kyori=f"{dist:04d}",
-                    track_cd="11" if surface == "芝" else "23", course_kubun=kubun, syusso_tosu=f"{n:02d}",
+                    track_cd=track_cd or ("11" if surface == "芝" else "23"), course_kubun=kubun, syusso_tosu=f"{n:02d}",
                     laps=list(leader_laps), corners=[(c, 1, s) for c, s in corners], **common)
     ses = []
     for (u, fp, ft, l3, mc) in horses:
@@ -126,7 +141,7 @@ def build_bytes(dist, venue, surface, kubun, leader_laps, horses, corners, title
 
 
 def synth_race(seed: int, dist: int, venue: str, surface: str, kubun: str, title="合成", n=16, date="20261129",
-               race_num=11, grade="A", names=None, geo_sd=30.0):
+               race_num=11, grade="A", names=None, geo_sd=30.0, track_cd=None):
     """合成レース。戻り値: (t, trav, ft, ra_bytes, se_bytes_list)。"""
     t, trav, _ = simulate(seed, dist, n)
     P = poles(dist)
@@ -150,7 +165,7 @@ def synth_race(seed: int, dist: int, venue: str, surface: str, kubun: str, title
         o = np.argsort(-trav[k])
         gaps = [0.0] + [(trav[k, o[j - 1]] - trav[k, o[j]]) / LEN_M for j in range(1, n)]
         corners.append((cno, notation([int(x) + 1 for x in o], gaps)))
-    ra, ses = build_bytes(dist, venue, surface, kubun, laps, horses, corners, title, date, race_num, grade, names)
+    ra, ses = build_bytes(dist, venue, surface, kubun, laps, horses, corners, title, date, race_num, grade, names, track_cd)
     return t, trav, ft, ra, ses
 
 
@@ -167,6 +182,7 @@ def demo_records():
     for k, (venue, surface, dist, kubun, title) in enumerate(DEMO_RACES):
         n = [16, 16, 18, 16, 14, 16, 14, 14, 12, 12][k]
         _, _, _, ra, ses = synth_race(1000 + k, dist, venue, surface, kubun, title=title, n=n, date="20260101",
-                                      race_num=k + 1, grade="A" if k < 5 else "E", names=demo_names(k, n))
+                                      race_num=k + 1, grade="A" if k < 5 else "E", names=demo_names(k, n),
+                                      track_cd=track_code(venue, surface, dist))
         out.append((ra, ses))
     return out
